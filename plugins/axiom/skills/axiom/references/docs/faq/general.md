@@ -13,7 +13,7 @@ Yes. To learn more and join, see the [axiom.ai affiliate program](/affiliate-pro
 ## Do you have an API?
 ***
 
-Yes. The [axiom.ai API](/docs/developer-hub/api) lets you trigger automations and pass data to them. The API requires a Pro subscription or higher.
+Yes. The [axiom.ai API](/docs/developer-hub/api) has two parts. The Step API drives a cloud browser from your own code and is included on every plan, free and Starter included, bounded by the plan's runtime. Triggering automations and passing data to them through the API, webhooks, Zapier or Make needs a Pro plan or higher.
 
 ## Does axiom.ai come with a desktop app?
 ***

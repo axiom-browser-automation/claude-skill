@@ -24,6 +24,13 @@ is redundant (and a scrape straight after an unrelated goto can detach the
 frame; just let scrape navigate).
 
 ## Failure modes
+- **Bot checks** ("Verify you are human", "Performing security verification",
+  "Just a moment…", a Ray ID): the page never completes in the research
+  session. Not a login wall, not a network problem — no login session, no
+  proxy, no question. Set `context.bypassBotDetection: true` in the IR and
+  save. On the desktop host the run may pass the check; on a cloud pod it
+  will not — no verification run, report the automation as unverified
+  (browser-automation-rules → Bot checks).
 - **Consent walls** (most news/EU sites): probes that return "We use
   cookies"/"Accept"-type text are reading the OVERLAY. Two obligations,
   always both: (1) dismiss it in your session before trusting probes;

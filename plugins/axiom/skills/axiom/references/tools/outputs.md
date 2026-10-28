@@ -25,6 +25,23 @@ A WriteGoogleSheet step's `value` object:
   wrong side ships a run that puts files in the wrong place and still
   reports Success.
 
+## Deduplication across runs
+
+Read the destination's ID column using a selector scoped to its actual ID
+cells. A regular expression over the whole page's concatenated text can join
+an ID to an adjacent amount or status and incorrectly treat an existing row
+as new. Check the observed cells before choosing the selector.
+
+Keep a separate seen set for each independent destination. If audit identity
+includes a reason, use an ID-plus-reason key rather than assuming the ID alone
+is unique. Keep the user's requested first/last-wins rule for repeated source
+IDs. Add a key to seen state only after the write is confirmed, so later pages
+cannot add it twice and a failed write is not mistaken for a saved row.
+
+An unreadable destination is an obstacle, not an empty set: stop the affected
+writes and report it. When rerunning is authorized, compare destination rows
+before and after the second run to verify that they stay unchanged.
+
 ## Failure modes
 - A failure at the sheet-write step almost always has one of five
   USER-side causes: the connected Google account cannot see the sheet

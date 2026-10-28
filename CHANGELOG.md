@@ -1,5 +1,114 @@
 # Changelog
 
+## Unreleased
+
+## 0.16.0 — Axiom 5.3.0
+
+### Cap the native control-flow example's extract step
+
+The first Native control flow example in the compile-save manual sets `maxResults` on
+its extract step, as the manual's own rule requires and the compiler warns on.
+
+
+### Validate empty destinations before membership checks
+
+Native membership guidance validates a populated destination or its explicit
+empty marker before reading IDs. Missing, ambiguous or failed reads block
+writes instead of being treated as empty data.
+
+### Track first-seen IDs with native state
+
+First-seen and duplicate routing across pages uses a persistent native data
+set, a native If over a fresh snapshot, and native append steps only in the
+unseen branch. The example handles blank IDs and IDs equal to its marker
+without reserving an ID value. First-seen tracking is no longer presented as
+a reason to add a Code helper.
+
+### Use native destination membership checks
+
+Generation guidance reads destination ID cells and checks membership in a
+native If against the current scoped row ID. It distinguishes those checks
+from row routing and avoids standalone Code steps used only to produce a
+supported yes/no condition. Minimal helpers remain available for explicitly
+identified unsupported operations.
+
+### Keep workflow decisions in native steps
+
+Generation guidance uses native loops and If/Else for routing, retries and
+conditional writes, with explicit current-row data and bounded retries.
+Examples distinguish word checks from small numeric predicates inside a
+native If. Code remains available for a specifically identified unsupported
+transformation or site operation, with orchestration kept in native steps.
+
+### Bound verification deadlines
+
+Verification guidance chooses a bounded run timeout for complex loops within
+the remaining job budget. A timeout stops the task: inspect its report and
+hand back the saved automation as stopped and unverified without repeating
+writes.
+
+### Verify conditional output and preserve loop identity
+
+Nested-loop guidance keeps named item references bound to their own loop,
+including loops over the same dataset. Verification distinguishes execution
+status from checked destination rows, identifies deliberately skipped writes,
+and preserves explicit user constraints. Deduplication guidance reads actual
+ID cells, keeps independent destination keys and confirms writes before adding
+them to seen state.
+
+Versioning moves to the platform release. A change is described here, under this
+heading, and never touches a version field; the release numbers this section, tags the
+commit and publishes the plugin, after everything the skill describes is live. What is
+published is the plugin and its documents alone, not the repository's tests and tooling.
+`npm run verify` refuses a hand-numbered entry and a version field that disagrees with
+the others.
+
+### A bot check on a cloud pod skips the verification run
+
+*Bot checks* in the rulebook and `tools/navigation.md` tell the two runtimes apart. On the
+desktop host the bypass setting may pass the check and the verification run proves the
+steps. On a cloud pod the run uses the browser the check refused, so the agent saves with
+the setting on and reports the automation unverified, with no run and no further probe of
+the blocked page.
+### An extract step always carries its row cap
+
+`compile-save.md` said `maxResults` defaulted to 100 and was set only when the user named
+a count. The compiler caps a capless extract at 20 rows, the default of the other scraper
+widgets, because the current-page scraper's own default of 1 keeps one row; a 30-row page
+reached the sheet as 20 with a Success report. The manual states the real cap and the rule:
+every extract carries `maxResults`, the user's count or at least the count the probe
+verified, and the save tool refuses to run an extract without one.
+
+### Selector rules from the single selector tool
+
+A new tool manual, `tools/selectors.md`, carries the judgement the extension's selector
+tool generates selectors by: never a machine-generated name, what to prefer and in what
+order, when position is the meaning, how links, form fields, controls, `:has()`, partly
+generated names, repeated items, text and iframes are each selected. It is a manual,
+not a rulebook section, because the manuals are what the agent's prompt embeds; the
+rulebook's *Writing selectors* points at it. The agent and the desktop skill author
+selectors by the same rules.
+
+### The API's plan rule, as the docs state it
+
+The FAQ and developer-hub answers said the API needs a Pro plan. The Step API, which
+drives a cloud browser from the user's own code, is on every plan, bounded by its runtime;
+triggering automations through the API, webhooks, Zapier or Make needs Pro or higher, and
+Laravel's refusal now says exactly that.
+
+### Diagnose a failed run before repairing it
+
+`compile-save.md` names two tools the verify protocol leans on: `diagnose_error` (the
+troubleshooting catalogue's reading of an error line, with the doc passages that apply) and
+`search_docs`. After a failed verify run the agent diagnoses before it edits, and after two
+failed repair rounds on one step it asks the user instead of trying a third time.
+
+### Fix invalid IR before saving
+
+The compile/save manual explains that unknown actions and malformed control flow
+fail compilation, with no partial automation saved. Raw try/catch blocks require
+all three markers.
+
 ## 0.15.3 — a consent-banner click is optional
 
 Generated automations dismissed cookie banners with a required click, which fails the
@@ -11,7 +120,7 @@ and `validate-no-code` rejects a consent-looking click without it (`optional_cli
 ## 0.15.2 — the public mirror is in sync again
 
 The GitHub mirror had stopped at 0.8.4 and carried the `?*&` column-reference
-guide for literal params that the Bitbucket line never received; that history
+guide for literal params that the source line never received; that history
 is merged and the guide is back in SKILL.md (with the form added to the token
 grammar in `automation-template-schema.md`). Internal material is off the
 public tree: the tester runbook lives with the maintainers' tooling, and the
@@ -28,7 +137,7 @@ manifest, and promotes only the AppImage for Linux, so `resolve` found nothing.
 `manifest.json`), `download` checks the manifest's sha256, and `extract` unpacks
 the AppImage with `--appimage-extract` (a staged `.deb` still works via `--deb`).
 
-## 0.15.0 — sandbox runtime discipline (AXIOM-6357)
+## 0.15.0 — sandbox runtime discipline
 
 Platform heartbeat probe (public GET /api/platform/heartbeat on Laravel,
 /api/v2/heartbeat on the pod) and two sandbox lessons from run triage: the
@@ -50,7 +159,7 @@ MCP-mode table now says so, and browser-automation-rules.md describes the
 runtime browser host-neutrally (cloud pod, or the desktop app's local
 browser) instead of "cloud browser".
 
-## 0.14.1 — no-fallback rule + key verify (AXIOM-6277 tester feedback)
+## 0.14.1 — no-fallback rule + key verify (tester feedback)
 
 Field testing caught Claude rerouting around MCP failures: a blocked
 run_automation sometimes became a trigger_bot cloud run (paid runtime without
@@ -65,7 +174,7 @@ tester's 401s traced back to (a key minted or re-pasted after registration
 leaves the MCP holding a dead copy). MCP mode also no longer writes a
 Downloads JSON alongside save_automation unless the user asked for a file.
 
-## 0.14.0 — desktop-app MCP integration (AXIOM-6277)
+## 0.14.0 — desktop-app MCP integration
 
 The skill now uses the desktop app's MCP server when it is there and keeps
 working exactly as before when it isn't. SKILL.md Step 0.5 detects the
@@ -94,9 +203,9 @@ not a port, plain-text client configs, restart semantics) and
 register-with-claude.md (built-in-server users don't need it). plugin.json
 version drift (stuck at 0.8.3) fixed. The desktop-app work itself makes no
 change to the fanned-out canon (references/tools/*,
-browser-automation-rules.md); the AXIOM-6315 corrections below do.
+browser-automation-rules.md); the widget-documentation corrections below do.
 
-Also in this release — AXIOM-6315, the widget-documentation audit. The canon
+Also in this release — the widget-documentation audit. The canon
 vocabulary had drifted from the widget catalogue the MCP actually ships (its
 nested axiom_builder_ir): ten widgets were documented that compile_ir rejects
 as unknown (WidgetNavigate, WidgetChatGPT, WidgetCode, WidgetCurrentUrl,
@@ -126,7 +235,7 @@ not have; save-page-as-html claimed it saves to Google Drive when the folder
 is local; close-tab described switching rather than closing, and neither tab
 page explained that position 0 means the last (rightmost) tab.
 
-Also in this release — AXIOM-6315, agent-doc corrections. Agents were
+Also in this release — agent-doc corrections. Agents were
 reproducing their live session as the automation: N clicks on a calendar's
 next arrow plus a day click, which encodes the month the widget opened on
 and lands wrong on any other day. browser-automation-rules gains a
@@ -138,7 +247,7 @@ is the optional START PAGE for browser steps (an automation of AI, sheet or
 REST widgets has none, and a spreadsheet URL belongs in that widget's param),
 and run_automation name+ir IS save_automation plus a run — never follow it
 with a save of the same IR, which is how duplicates get made. navigation.md
-gains the datePicker call shape. Pairs with the axiom_mcp AXIOM-6315 changes.
+gains the datePicker call shape. Pairs with the matching axiom_mcp changes.
 Because these ARE canon edits, consumers (the lar system-prompt embed and the
 sandbox copies) need a resync when this release is deployed.
 
@@ -153,9 +262,9 @@ vs local download/upload targeting and the five user-side causes of
 sheet-write failures (visibility, write access, .xls format, no Google
 account, not a Sheets URL). Sources: the extension IR-planner rules and
 the prereq sheet-validation causes — both production-proven; the sheet
-causes verified live by the AXIOM-6354 test-write validation.
+causes verified live by a test-write validation.
 
-## 0.12.0 — AXIOM-6354 backend primitives
+## 0.12.0 — backend primitives
 
 tools/ manuals teach the new backend surface (dev slice; general once pods
 ship the branch): scrapeProbe (current-page counts+samples+aligned, zero
@@ -207,7 +316,9 @@ Axiom's OpenHands setup agent (a copy is baked into its sandbox image);
 lessons learned on either side land here. SKILL.md Step 2 now requires it
 for any automation that touches a live page.
 
-Every token-typed param the skill produced was wrapped in a JS array — `value: ["[scrape-data]"]`. The axiom_lar runtime's dispatch in `lib/execution/ExecutorJson.ts#buildTokenReplacedParamList` expects different shapes per `p.type`:
+## 0.8.3 — fix: emit the correct value shape for every token-typed param
+
+Every token-typed param the skill produced was wrapped in a JS array — `value: ["[scrape-data]"]`. The runtime's dispatch (`ExecutorJson#buildTokenReplacedParamList`) expects different shapes per `p.type`:
 
 - `token_list`, `merge_token` → `tokenReplaceArray(val)`, which does `val.split("\n")` — i.e. a **newline-separated single string** like `"[a]\n[b]"`. Not a JS array.
 - Everything else (`token`, `bot_token`, `merge_token_list`, `row_numbering_token`, `write_google_sheet_token`, `write_csv_data_token`, `write_excel_sheet_token`) → `tokenReplaceString(val)`, which expects a **single bracketed string** like `"[scrape-data]"`.
@@ -239,11 +350,11 @@ Publication-readiness pass — no functional changes to the skill itself.
 - Added `license`, `homepage`, and `repository` fields to `plugins/axiom/.claude-plugin/plugin.json`. `repository` points at the public GitHub distribution mirror (`axiom-browser-automation/claude-skill`).
 - Version bumped to 0.8.1 in lockstep across `plugin.json`, `package.json`, and `SKILL.md`.
 
-Release gate cleared: the 0.8.0 backend dependency (`POST /api/v4/automation`, axiom_lar AXIOM-6256) is now live in `kubernetes/prod`, so the skill is no longer bitbucket-only and can ship to the public mirror. 238/238 tests green.
+Release gate cleared: the 0.8.0 backend dependency (`POST /api/v4/automation`) is live, so the skill is no longer private and can ship to the public mirror. 238/238 tests green.
 
-## 0.8.0 — feat: skill can now save built no-code axioms directly to the user's Axiom account (AXIOM-6270)
+## 0.8.0 — feat: skill can now save built no-code axioms directly to the user's Axiom account
 
-After `BuildNoCodeWorkflow` produces and validates a no-code AutomationTemplate, the skill now offers to save it straight to the user's account via `POST /api/v4/automation` (the endpoint added in axiom_lar's AXIOM-6256). Previously the only handoff was a 4-step manual import via the Chrome extension's Cog → "Import or download" → "Select file" → Save flow — five clicks plus knowing the file path, plus needing the extension installed. Now the user gets a single question — *"save '<name>' to your Axiom account now?"* — and on yes the axiom lands in their account with the same X-API-KEY they already use for `axiom.scrape` and friends.
+After `BuildNoCodeWorkflow` produces and validates a no-code AutomationTemplate, the skill now offers to save it straight to the user's account via `POST /api/v4/automation` (the endpoint the backend added for it). Previously the only handoff was a 4-step manual import via the Chrome extension's Cog → "Import or download" → "Select file" → Save flow — five clicks plus knowing the file path, plus needing the extension installed. Now the user gets a single question — *"save '<name>' to your Axiom account now?"* — and on yes the axiom lands in their account with the same X-API-KEY they already use for `axiom.scrape` and friends.
 
 Wiring:
 
@@ -253,9 +364,9 @@ Wiring:
 - `references/workflows-index.md` updated to mention `save-automation.js` as a `build_no_code` companion.
 - Manual-import flow preserved verbatim as the fallback path — no regression for users who decline or whose save fails.
 
-Verified end-to-end against `lar-yaseer.axiom.ai` (running axiom_lar on AXIOM-6256): saved a sanity-check axiom and got back `id: 24210` from the live endpoint. 238/238 tests green (221 existing + 17 new).
+Verified end-to-end against a development backend: saved a sanity-check axiom and got back `id: 24210` from the live endpoint. 238/238 tests green (221 existing + 17 new).
 
-Out of scope by design: passing `id` to upsert (updates), dashboard deep links, automatic save without asking, and publishing to the marketplace/npm — this is a POC branch, not a release. Stays on bitbucket `origin` only until AXIOM-6256 merges into `kubernetes/prod`.
+Out of scope by design: passing `id` to upsert (updates), dashboard deep links, automatic save without asking, and publishing to the marketplace/npm — this is a POC branch, not a release. Stays private until the backend endpoint is live.
 
 ## 0.7.13 — fix: purge `scrape(null)` anti-pattern from bundled examples + docs (closes S1 from the harness findings)
 
@@ -272,7 +383,7 @@ Cleaned up across six files:
 
 Test fixture `test/coded/fixtures/invalid/missing-finally.MISSING_LIFECYCLE.js` also updated — its purpose is to fail on the missing `try/finally`, the `scrape(null)` was incidental.
 
-`api-publish/test-env/axiom-api.tgz` refreshed from `@axiom_ai/api@1.0.4` so the bundled package the container sees matches the latest published surface (the previous tarball was pinned at v1.0.0 and was reinforcing the stale teaching from inside the container).
+The test harness's bundled `@axiom_ai/api` tarball refreshed to `1.0.4` so the package the container sees matches the latest published surface (the previous tarball was pinned at v1.0.0 and was reinforcing the stale teaching from inside the container).
 
 221/221 tests green.
 
@@ -300,7 +411,7 @@ Three new unit tests pin the happy path + the string-passthrough + preserving UI
 
 ## 0.7.11 — feat: skill can now produce fully-wired loops and step-to-step data flows (closes the "defer to manual" gap from the v0.7.10 harness run)
 
-The first run of the LLM-driven test harness (`api-publish/test-env/llm-harness/`) caught a consistent pattern: when a user prompt involved "for each row of this sheet, do X" or any step that consumed another step's output, the skill produced a *scaffold* — structurally valid JSON with correct selectors — but left the actual wiring (loop + token references between steps) for the user to finish in the Axiom builder UI. Symptom in the user-facing transcripts:
+The first run of the LLM-driven test harness caught a consistent pattern: when a user prompt involved "for each row of this sheet, do X" or any step that consumed another step's output, the skill produced a *scaffold* — structurally valid JSON with correct selectors — but left the actual wiring (loop + token references between steps) for the user to finish in the Axiom builder UI. Symptom in the user-facing transcripts:
 
 > *"I couldn't bake the loop step into the JSON — Axiom's loop widget has a malformed field the importer's validator rejects, so it's a one-click add in the UI."*
 
@@ -327,7 +438,7 @@ Out of scope for this release: P2 from the findings doc (multi-column `smart_sel
 
 Tests: 8 new unit tests in `test/scripts/build-axiom.spec.ts` pin the `tokenRefs` happy path + the "tokenRef against a non-token-typed param" / "tokenRef with unknown param name" / "tokenRefs win over values" failure modes, plus the `stepNumber` override and the `isLooping`/`afterLoopUpdate` propagation. 218/218 green.
 
-Source-of-truth references read while reverse-engineering: `axiom_extension/src/axiombuilder/models/widgets/WidgetBotCreate.ts`, `axiom_extension/src/axiombuilder/models/params/ParamToken.ts`, `axiom_extension/test/agent/axioms/loop.json` + `axiom_test_correct.json`. Findings doc with the full diagnostic trail: `api-publish/docs/skill-findings-2026-06-04.md`.
+Source-of-truth references read while reverse-engineering: `axiom_extension/src/axiombuilder/models/widgets/WidgetBotCreate.ts`, `axiom_extension/src/axiombuilder/models/params/ParamToken.ts`, `axiom_extension/test/agent/axioms/loop.json` + `axiom_test_correct.json`.
 
 ## 0.7.10 — docs: skill now handles user-reported Google Sheets auth errors by directing the user to reconnect in the Axiom extension
 

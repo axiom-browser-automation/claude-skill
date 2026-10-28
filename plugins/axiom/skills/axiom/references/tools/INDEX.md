@@ -12,6 +12,9 @@ Read order for a configure/build task:
 |---|---|
 | [sessions.md](sessions.md) | ALWAYS — before your first browser call |
 | [scrape.md](scrape.md) | the task extracts any page data |
+| [selectors.md](selectors.md) | ALWAYS — before authoring any selector |
+| [forms.md](forms.md) | the task types into, chooses in or submits a form |
+| [google-sheets.md](google-sheets.md) | the task reads, writes, clears or searches a Google Sheet |
 | [navigation.md](navigation.md) | ALWAYS — goto, consent walls |
 | [outputs.md](outputs.md) | the task writes to Google Sheets / files |
 | [compile-save.md](compile-save.md) | ALWAYS — before compiling/saving the automation |

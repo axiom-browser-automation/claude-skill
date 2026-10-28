@@ -44,6 +44,51 @@ each consumer's own skill — not here.
   nothing yields empty strings — it cannot fail the call (verified live).
   An entire research phase should rarely need more than 1-2 scrape calls.
 
+## Bot checks (Cloudflare and the like)
+A page saying "Verify you are human", "Performing security verification" or
+"Just a moment…", with a Cloudflare mark or a Ray ID, is a bot check. It is
+not a login wall and not a network problem: never offer a login session or a
+proxy for it, and never ask the user what to do. The research session cannot
+pass the check, so build the steps from the user's description and what the
+page shows, set `context.bypassBotDetection: true` in the IR, and save. Tell
+the user the setting is on. What happens next depends on where the automation
+runs:
+- **On the desktop host** the run's browser may pass the check: the setting's
+  automatic mode solves some challenges, and the desktop app's "Attach to
+  existing Chrome" mode runs in a browser the user has already validated. Let
+  the verification run prove the steps.
+- **On a cloud pod** the run's browser is the same browser, on the same
+  datacentre address, that the check just refused: the automatic mode only
+  hides the automation signal between steps and ticks a "Verify you are
+  human" box, and the attach mode is refused in the cloud. Do NOT run a
+  verification run — it fails on the check, cannot tell a blocked page from a
+  wrong selector, and costs the user a run. Report the automation as
+  UNVERIFIED because the site blocks the cloud browser: the user runs it from
+  the desktop app with "Attach to existing Chrome", or asks support. Never
+  probe the research session again after a bot check — it is still on the
+  same page.
+
+## Login walls
+
+A page that asks for a username and password is a login wall. Ask the user
+with a workflow question offering both ways through: "Share my login
+session" (`store_cookies`), which works for any kind of login, and "Log in
+with saved credentials" (`login_credentials`), for a username-and-password
+form. A `login_credentials` done result hands you the credential's id in
+`data.credential_id`; the secret never reaches you.
+- Add a "Log in with credentials" step (`WidgetDriverUnattendedLogin`) in
+  front of the walled step with that id as its `Credentials`. The step types
+  the username and the password and nothing else: follow it with a Click on
+  the login button, or a KeyDown Enter.
+- A field left blank is skipped, and a field named that the page does not
+  show fails the step. A two-step login (email first, the password on the
+  next screen) is the step twice: the first with the username field set and
+  the password field left blank, then a Click on the Continue/Next button,
+  then the step again with the password field set and the username field
+  left blank, the same credential on both.
+- A login that is not a form at all (an SSO button, a magic link) cannot be
+  built from credentials: offer the login session only.
+
 ## Cookie/consent overlays
 
 Most news and EU sites open under a consent wall. If probes return consent
@@ -76,11 +121,13 @@ overlay, not the page. Three obligations, always all three:
 
 ## Writing selectors
 
-- Prefer stable, semantic selectors (`article.product_pod h3 a`) over brittle
-  positional ones (`div > div:nth-child(3) > a`).
-- Prefer the smallest selector that uniquely identifies the target.
-- Never bind to auto-generated or per-load-random ids/classes (long hex-ish
-  tokens): they change on every visit and the automation breaks on replay.
+The rules are a manual of their own, `tools/selectors.md`: never a name a
+machine generated, what to prefer and in what order, position only when
+position is the meaning, how links, form fields, controls, repeated items,
+text and iframes are each selected. In short: prefer stable, semantic
+selectors (`article.product_pod h3 a`) over positional ones
+(`div > div:nth-child(3) > a`), the smallest selector that uniquely
+identifies the target, and never an auto-generated id or class.
 
 ## Dedicated steps over hand-built click sequences
 What you did in the live session is not automatically what the automation
@@ -108,10 +155,15 @@ it is walking to and which step reaches that state directly.
   produces an EMPTY scraper — a failed deliverable, even if everything else
   works.
 
-## Verification is a run, not a review
+## Verify execution and output
 
 - The proof a configuration works is a real run in the Axiom runtime, not the
-  code or JSON looking right.
+  code or JSON looking right. Success describes execution, not the requested
+  destination rows: conditional branches and disabled steps may not run.
+- Define the expected rows, fields and conditional inclusion before the run.
+  Check destination data once using authorized reads where available. If the
+  destination is inaccessible or a write was skipped, report output as
+  unverified. Do not repeat side effects merely to inspect their results.
 - A run that fails at a step whose values the user still has to supply (their
   spreadsheet, folder, login) is an EXPECTED failure — everything before it
   succeeding is the verification. Do not spend repair effort on it.

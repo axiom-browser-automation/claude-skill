@@ -1,5 +1,5 @@
 {
-  "_sourceCommit": "1e3bf66ada2d71989867b3b2260bd2e3dfd6b0f1",
+  "_sourceCommit": "280e62525d31635ae86522e3c264b303f86f79cd",
   "baseActionList": [
     {
       "action": "goto",
@@ -100,9 +100,7 @@
             "prompt": "",
             "extractData": "",
             "promptExtract": ""
-          },
-          "collapsible": 0,
-          "configurable": true
+          }
         }
       ]
     },
@@ -1413,7 +1411,7 @@
         {
           "name": "Text",
           "description": [
-            "Sending DMs in apps like Instagram? Configure a custom line break below - <a target=\"_blank\" class=\"link\" href=\"https://axiom.ai/docs/guides/general/form-filling/line-breaks\">click to learn why</a>"
+            "Sending DMs in apps like Instagram? Configure a custom line break below - <a target=\"_blank\" class=\"link\" href=\"https://axiom.ai/guides/line-breaks\">click to learn why</a>"
           ],
           "value": "",
           "type": "long_text_required",
@@ -2091,7 +2089,22 @@
           "description": [
             "Select the metadata to scrape from the page."
           ],
-          "value": [],
+          "value": [
+            {
+              "name": "Title",
+              "value": "title",
+              "description": "<title> tag",
+              "category": "General Metadata",
+              "id": "general_metadata_title"
+            },
+            {
+              "name": "Description",
+              "value": "meta[name='description']",
+              "description": "<meta name=\"description\" content=\"...\">",
+              "category": "General Metadata",
+              "id": "general_metadata_description"
+            }
+          ],
           "type": "select_metadata",
           "image": "",
           "collapsible": 0,
@@ -2640,7 +2653,7 @@
         {
           "name": "Column",
           "description": [
-            "Specify a particular column of the base data to always match against. Leave this blank to match with any column."
+            "Specify a particular column of the join data to always match against. Leave this blank to match against the first column."
           ],
           "value": 1,
           "type": "column_string",
@@ -4029,7 +4042,7 @@
           "collapsible": 0,
           "help": [],
           "default_value": "",
-          "configurable": true
+          "configurable": false
         },
         {
           "name": "Select",
@@ -4537,7 +4550,7 @@
         {
           "name": "Clear data before writing",
           "description": [
-            "Add to keep existing data; clear to delete it before adding new data"
+            "This field is a toggle: true (the default) keeps existing data and appends new rows; false clears existing data before writing new rows."
           ],
           "value": true,
           "type": "append_or_clear",
@@ -4749,7 +4762,7 @@
           "type": "selector_single_optional",
           "image": "",
           "collapsible": 0,
-          "configurable": false,
+          "configurable": true,
           "help": [],
           "default_value": ""
         },
@@ -4763,7 +4776,7 @@
           "type": "selector_single_optional",
           "image": "",
           "collapsible": 0,
-          "configurable": false,
+          "configurable": true,
           "help": [],
           "default_value": ""
         }

@@ -52,7 +52,7 @@ axiom.ai supports two developer paths: the [API](/docs/developer-hub/api) for tr
 
 ### Do I need a subscription to use the API?
 
-Yes. The API requires a paid plan. See the [pricing page](/pricing) for plans that include API access. Free plans don't include the API.
+Not for the Step API: driving a cloud browser from your own code is included on every plan, free and Starter included, bounded by the plan's runtime. Triggering automations through the API, webhooks, Zapier or Make needs a Pro plan or higher. See the [pricing page](/pricing).
 
 ### Do I need a subscription to use JavaScript in my automations?
 
