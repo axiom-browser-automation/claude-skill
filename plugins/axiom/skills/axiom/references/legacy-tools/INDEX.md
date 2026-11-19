@@ -1,5 +1,9 @@
 # Axiom tool knowledge — index
 
+**Read these only when the `axiom` MCP server lists no `axiom://knowledge/` resources.** That
+server is an Axiom desktop app from before 5.4, and these manuals describe its tools as they
+shipped. A server that lists the resources carries its own manuals: read those instead.
+
 Structured, verified knowledge for driving Axiom's browser-automation tools.
 One file per tool area, every file the same shape: **When to use · Call
 shapes · Failure modes · Anti-patterns**. Every fact here was verified

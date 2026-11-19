@@ -6,10 +6,25 @@ Authoritative list of methods Claude may emit when producing a coded axiom. Anyt
 
 | Method | Signature | Notes |
 |---|---|---|
-| `browserOpen()` | `async browserOpen(): Promise<string>` | Opens a cloud browser session. Returns the CDP endpoint and caches it on the instance as `axiom.cdpLink`. |
+| `browserOpen(options?)` | `async browserOpen(options?: object): Promise<string>` | Opens a cloud browser session. Returns the CDP endpoint and caches it on the instance as `axiom.cdpLink`. `options` are the session's settings, below. |
 | `browserClose(cdpLink?)` | `async browserClose(cdpLink?: string): Promise<string>` | Closes the session. Pass `cdpLink` only if you're closing a session from a different instance (rare). |
 
 Every coded axiom must wrap step calls in `try { … } finally { await axiom.browserClose() }` — the validator enforces this.
+
+### Session settings — `browserOpen(options)`
+
+Fixed for the life of the session; to change one, close and reopen. All optional. An option the library doesn't know throws a `TypeError` naming it.
+
+| Option | Use it when |
+|---|---|
+| `idleTimeoutMs: number` | The script has long gaps between browser commands. Default 30000, clamped to 5000–600000. |
+| `record: boolean` | The user wants a replay of the session in their dashboard. |
+| `iframes: boolean` | An element visible on the page is reported as not found because it sits inside an `<iframe>` (embedded forms, payment fields, widgets). Off by default — it slows every step. |
+| `bypassBotDetection: boolean` | The site answers a normal session with a bot-detection wall (Cloudflare "Verify you are human"). Slower; a page may still need `solveCaptcha()`. |
+| `timezone: string` | The site shows times or availability by visitor timezone. IANA name, e.g. `'America/New_York'`. |
+| `blockResources: object` | Heavy pages where only the text matters. URL pattern → resource types: `{'*': ['image', 'font']}`. Don't block `script`, `xhr` or `fetch` on client-rendered pages. |
+| `proxy: {server, username?, password?}` | The user's code must reach the site through their proxy. A list picks one at random per session. Read the credentials from the environment — never write them into the script. |
+| `reuse: string \| true` | Reopening after a suspected session loss: returns the old session if it is still alive instead of a second browser. |
 
 ## Navigation
 
@@ -22,7 +37,7 @@ Every coded axiom must wrap step calls in `try { … } finally { await axiom.bro
 
 | Method | Signature |
 |---|---|
-| `click(select, leftClickRightClick?, optionalClick?)` | Single click. `optionalClick: true` makes the step a no-op when the selector matches nothing. |
+| `click(select, leftClickRightClick?, optionalClick?)` | Single click. `optionalClick: true` makes the step a no-op when the selector matches nothing within 10 seconds; a number of milliseconds in its place sets that wait. |
 | `clickMultiple(select, leftClickRightClick?, maxClicks?)` | Click every match up to `maxClicks`. |
 | `clickEngagementButton(select, setValueToCheck)` | Idempotent like/follow/subscribe toggle. |
 | `hover(select)` | Mouse-over an element. |

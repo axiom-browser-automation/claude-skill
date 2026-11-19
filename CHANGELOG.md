@@ -2,13 +2,98 @@
 
 ## Unreleased
 
+## 0.17.0 — Axiom 5.4.0
+
+### Rules from run triage: diagnose before repairing, hand off by what is true
+
+The agent's briefs carry a batch of rules read from live conversations, each
+named by its triage id.
+
+- Repairs. `diagnose_error` on the error line comes before any change, a wait
+  or a setting included, and a failure that recurs across runs is read from the
+  run reports and the page together (FIX-0015, FIX-0008). "Fixed" means the
+  verify run got past the repaired step; "not_fixed" is answered only after
+  reading the saved automation and probing the live page (FIX-0051). A login
+  skipped during a repair leaves every other step alone and ends not_fixed
+  (FIX-0017). A follow-up "run" on a step the agent never saw on the page
+  researches that step first (FIX-0039). A repair or follow-up patches
+  the user's automation in place; a full-IR save is for automations the agent
+  created (FIX-0044).
+- Handoff. The final message says whether the automation is saved and verified,
+  saved but unverified and why, or saved incomplete, and names every step the
+  user still has to finish; the save tool's advice to run names the same cases
+  that skip verification (FIX-0010). An option no step param carries is built
+  through the nearest supported one and the handoff says so (FIX-0027). A scope
+  question is asked, never narrated as an assumption (FIX-0060). The scrape
+  confirmation stays about the data; a bot check met in research is reported
+  separately (FIX-0012).
+- Before building. A local file or folder destination raises the cloud-versus-
+  desktop choice as one question (FIX-0046). A follow-up that is only a URL is
+  researched and confirmed before the start page changes (FIX-0053). The login
+  question offers a terminal Stop; skipping is the card's own Skip button.
+  "Access Denied" in a title over an empty body is not a bot check on its own
+  (FIX-0029). A multi-screen login is researched one screen at a time
+  (FIX-0059). A new automation that scrapes is created only with the id of
+  the `confirm` question the user answered "Yes, build it" to:
+  `save_automation` and `run_automation` refuse it without one.
+- A step whose target the agent could not see is saved without a selector
+  and named for capture, never handed over as a finished step. A form's answers
+  are never invented. A run that enables a submit, send or publish step is
+  confirmed first, and real submissions are counted against the user's total.
+  A step that cannot work until the user acts stays enabled, its failure
+  reported as the expected one.
+
+### A bot check is met with the bypass, then verified with a run
+
+At a bot check the research browser reopens once with `bypass_bot_detection`,
+reads the real page and builds from it; the save carries the bypass onto the
+automation and the verification run proves it, on a cloud pod as on the
+desktop host. Only a check that survives the reopen is reported unverified.
+Elements inside frames are met the same way, with `iframes`. A login wall
+under the user's shared browser session is reloaded once before the login
+question is asked.
+
+### Log the research session in with a saved credential
+
+At a login wall answered with "Log in with saved credentials", the agent logs
+its own research session in with the credential's id through the step tool's
+`loginWithCredentials` before it builds, so the pages behind the login are
+configured from what they show. The secret stays on the pod.
+
+### The tool manuals come from the server
+
+The Axiom MCP server carries its own manuals and serves them as
+`axiom://knowledge/<name>` resources, named in its instructions with the order
+to read them in, so an MCP-mode session reads the manuals of the server it is
+connected to. The skill's `references/tools/` directory is gone;
+`browser-automation-rules.md` stays for standalone mode as a copy of the
+server's `browser-automation-rules` resource. A desktop app from before 5.4
+serves no manuals: when the server lists none, the skill reads
+`references/legacy-tools/`, the manuals as they shipped with that app.
+
+### Step notes travel with the vocabulary
+
+Each widget in the action vocabulary carries the authoring note the MCP's
+`list_actions` gives for it, and each param its value shape, so the standalone
+skill and an MCP-mode agent read the same account of a step. The login-wall
+rule names the step and leaves what it types, what follows it and the two-step
+shape to that entry; the sheets manual's step table and the per-param
+descriptions in the forms manual go the same way, and the manuals keep the
+recipes. The consent-overlay rule leaves the optional click's wait to the
+click step's entry.
+
+### Optional click waits a set time
+
+An optional click passes over a missing element after 10 seconds. `optionalClick`
+and the no-code step's `"Optional click"` take a number of milliseconds to set that
+wait; `true` keeps the default.
+
 ## 0.16.0 — Axiom 5.3.0
 
 ### Cap the native control-flow example's extract step
 
 The first Native control flow example in the compile-save manual sets `maxResults` on
 its extract step, as the manual's own rule requires and the compiler warns on.
-
 
 ### Validate empty destinations before membership checks
 
@@ -62,6 +147,18 @@ commit and publishes the plugin, after everything the skill describes is live. W
 published is the plugin and its documents alone, not the repository's tests and tooling.
 `npm run verify` refuses a hand-numbered entry and a version field that disagrees with
 the others.
+
+### Session settings on open_browser / browserOpen
+
+A session can be opened with iframe support, bot-detection bypass, a
+timezone and resource blocking. The tool server's sessions manual says when
+to reach for each (and that a setting change means a new session);
+axiom-api-surface.md lists the `browserOpen(options)` names, `proxy` included.
+
+The sessions manual also covers `open_browser`'s `as_automation` — a session
+with an automation's settings, proxy and stored cookies, none of whose
+secrets reach the agent — and where an automation's own settings are set;
+its compile-save manual says `data` may not carry a proxy.
 
 ### A bot check on a cloud pod skips the verification run
 

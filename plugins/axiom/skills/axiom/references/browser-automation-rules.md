@@ -1,3 +1,4 @@
+<!-- GENERATED from axiom_mcp src/catalog/knowledge/browser-automation-rules.md by tools/build-action-vocabulary.js — edit it there. -->
 # Browser-automation rules (shared core)
 
 Actor-independent rules for building Axiom browser automations. This is the
@@ -47,47 +48,73 @@ each consumer's own skill — not here.
 ## Bot checks (Cloudflare and the like)
 A page saying "Verify you are human", "Performing security verification" or
 "Just a moment…", with a Cloudflare mark or a Ray ID, is a bot check. It is
-not a login wall and not a network problem: never offer a login session or a
-proxy for it, and never ask the user what to do. The research session cannot
-pass the check, so build the steps from the user's description and what the
-page shows, set `context.bypassBotDetection: true` in the IR, and save. Tell
-the user the setting is on. What happens next depends on where the automation
-runs:
-- **On the desktop host** the run's browser may pass the check: the setting's
-  automatic mode solves some challenges, and the desktop app's "Attach to
-  existing Chrome" mode runs in a browser the user has already validated. Let
-  the verification run prove the steps.
-- **On a cloud pod** the run's browser is the same browser, on the same
-  datacentre address, that the check just refused: the automatic mode only
-  hides the automation signal between steps and ticks a "Verify you are
-  human" box, and the attach mode is refused in the cloud. Do NOT run a
-  verification run — it fails on the check, cannot tell a blocked page from a
-  wrong selector, and costs the user a run. Report the automation as
-  UNVERIFIED because the site blocks the cloud browser: the user runs it from
-  the desktop app with "Attach to existing Chrome", or asks support. Never
-  probe the research session again after a bot check — it is still on the
-  same page.
+not a login wall and not a network problem, whatever its URL says (a `/login`
+URL under a bot check is still a bot check): never offer a login session or a
+proxy for it, never ask a login question, and never ask the user what to do.
+It is met with a setting, in every kind of job:
+- Reopen the research browser ONCE with `open_browser`
+  `bypass_bot_detection: true` (a repair adds `as_automation` with the
+  automation's id) and use the new handle from then on, closing the old
+  session once the new one is open. Go to the page again if the new browser
+  is not on it, and give the check up to 30 seconds to clear before reading
+  it again.
+- Once the real page shows, research it like any other page. Every save and
+  edit from this research sets the bypass on the automation (`settings_carried`
+  in the result), so the verification run passes the check the same way: run
+  it as for any automation, and tell the user the setting is on.
+- If the reopened browser still shows the check, open nothing further: save
+  the steps whose targets you could not see without selectors, run once, and
+  report the automation UNVERIFIED, naming the bot check. On the desktop host,
+  also name the app's "Attach to existing Chrome" mode, which runs in a
+  browser the user has already validated.
+
+## Elements inside frames
+An element inside an `<iframe>` (an embedded form, a payment field, an
+editor, a third-party widget) is in a separate document. A session opened
+without iframes neither reads it nor reaches it, and a read, step or probe that
+misses on a page with frames says so (`frames_hint`).
+- Reopen the research browser ONCE with `open_browser` `iframes: true` and use
+  the new handle, closing the old session once the new one is open. A bypass
+  already on stays on.
+- Its reads show each frame's document after the top one, each marked as its
+  own; its steps and probes search every frame, child frames first, as the
+  run will. Select the element as it appears in its frame's document, never
+  through the `<iframe>`, and prove it with a probe.
+- Every save and edit from that research sets iframes on the automation
+  (`settings_carried` in the result).
 
 ## Login walls
 
-A page that asks for a username and password is a login wall. Ask the user
-with a workflow question offering both ways through: "Share my login
-session" (`store_cookies`), which works for any kind of login, and "Log in
-with saved credentials" (`login_credentials`), for a username-and-password
-form. A `login_credentials` done result hands you the credential's id in
+A page that asks for a username and password is a login wall; a URL ending
+in `/login` is not evidence of one until the page is read, and a bot check
+there is a bot check. When your brief says the user's own browser session is
+loaded for that host, read the page and reload it once first: the session
+usually answers the wall. A page still logged out after the reload is asked
+with a workflow question offering both ways through: "Share my login session"
+(`store_cookies`), which works for any kind of login, and "Log in with saved
+credentials" (`login_credentials`), for a username-and-password form. A
+share that comes back `done` with `data.empty` found no signed-in session
+for the site in the user's browser: say so, say that signing in to the
+site in another tab and sharing again will work, and ask the login
+question again with both choices, the share offered again once. A login
+the user skipped or declined is asked again, with the share first, when they
+later say they are signed in or will not give a password; never answer that
+with advice about the desktop app or the Store cookies run option. A
+`login_credentials` done result hands you the credential's id in
 `data.credential_id`; the secret never reaches you.
+- First log your research session in with that id: the `step` tool's
+  `loginWithCredentials` (the pod fetches and types the secret). Check the
+  page is past the wall, and configure the pages behind the login from what
+  they show, never from a guess.
 - Add a "Log in with credentials" step (`WidgetDriverUnattendedLogin`) in
-  front of the walled step with that id as its `Credentials`. The step types
-  the username and the password and nothing else: follow it with a Click on
-  the login button, or a KeyDown Enter.
-- A field left blank is skipped, and a field named that the page does not
-  show fails the step. A two-step login (email first, the password on the
-  next screen) is the step twice: the first with the username field set and
-  the password field left blank, then a Click on the Continue/Next button,
-  then the step again with the password field set and the username field
-  left blank, the same credential on both.
+  front of the walled step with that id. The step's own entry — `list_actions`
+  on it, or its note in the action vocabulary — says what the step types,
+  what must follow it, and how a two-step login is built.
 - A login that is not a form at all (an SSO button, a magic link) cannot be
   built from credentials: offer the login session only.
+- A username or password the user wrote in their request is no exception: a
+  secret is never typed into a step or saved in the automation, whoever
+  supplied it. The compiler refuses a step that types into a password field.
 
 ## Cookie/consent overlays
 
@@ -105,7 +132,8 @@ overlay, not the page. Three obligations, always all three:
    dismissal — and a required click on a missing element fails the run
    before any extract. No-code: the Click step's `"Optional click": true`
    (the no-code validator rejects a consent click without it). Coded / MCP:
-   `click(selector, 'left', true)` — the third argument.
+   `click(selector, 'left', true)` — the third argument. How long either
+   form waits for the banner, and how to change it, is the step's own entry.
 
 ## Sessions are scarce and watched
 

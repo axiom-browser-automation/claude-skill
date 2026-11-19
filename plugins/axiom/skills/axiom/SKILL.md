@@ -128,7 +128,7 @@ Check your **in-session tool list** for tools named `mcp__axiom__*` (e.g. `mcp__
 | Validate a no-code axiom | AJV inside `BuildNoCodeWorkflow` | Author IR, validate with `mcp__axiom__compile_ir` |
 | Save to the account | `saveCommand` (`scripts/save-automation.js`, raw HTTP) | `mcp__axiom__save_automation` (takes the IR; upserts by name) |
 | Run / verify | Not done — the user runs it | `mcp__axiom__run_automation` runs it **on the user's machine** through the desktop app and blocks until it finishes; `trigger_bot` is the cloud run (paid) — only after the Step 5 confirmation |
-| Tool manuals | — | **Read `references/tools/INDEX.md` and follow its read order** (Step 2) |
+| Tool manuals | — | **The server's own, as `axiom://knowledge/<name>` resources; its instructions name them and the order to read them in. A server that lists none (a desktop app before 5.4): `references/legacy-tools/`** (Step 2) |
 
 **The desktop app must be running** for the browser tools (`open_browser`, `step`, `get_page_html`, `close_browser`) and for `run_automation` — they execute through the app's local server, not in the cloud. `compile_ir`, `save_automation`, `list_actions` and the operator tools work without the app.
 
@@ -206,10 +206,20 @@ automation, not just while researching), selector craft, column alignment,
 and session etiquette. These rules are shared verbatim with Axiom's setup
 agent; treat them as non-negotiable.
 
-**In MCP mode (Step 0.5), additionally read [`references/tools/INDEX.md`](./references/tools/INDEX.md)
-and follow its read order** (sessions → scrape / navigation / outputs as applicable →
-compile-save). Those manuals are the authoritative call shapes and failure modes for the
-`mcp__axiom__*` tools; `browser-automation-rules.md` still applies on top of them.
+**In MCP mode (Step 0.5), additionally read the server's tool manuals.** First list the
+`axiom` server's MCP resources (in Claude Code, `ListMcpResourcesTool` with server `axiom`):
+- **It lists `axiom://knowledge/<name>` resources** → read them (`ReadMcpResourceTool`). Its
+  instructions say which to read when: sessions, selectors, navigation and compile-save before
+  authoring anything; scrape, forms, google-sheets and outputs as the task needs. They are the
+  authoritative call shapes and failure modes for the `mcp__axiom__*` tools, served by the
+  server you are connected to, so they always describe it. `browser-automation-rules.md` is
+  the same text as the server's `browser-automation-rules` resource, kept here for standalone
+  mode.
+- **It lists none, or listing fails** → the user's desktop app is older than 5.4. Read
+  [`references/legacy-tools/INDEX.md`](./references/legacy-tools/INDEX.md) and follow its read
+  order: those manuals describe that app's tools as they shipped.
+
+Do not skip this step: the manuals carry the call shapes the tools' own descriptions leave out.
 
 **For the no-code path:**
 
@@ -266,9 +276,9 @@ If `~/Downloads` doesn't exist on the user's machine (rare — present on macOS,
 In MCP mode (Step 0.5) the no-code pipeline changes shape — the live tools replace emit-and-hope:
 
 1. **Vocabulary**: `mcp__axiom__list_actions` is the authoritative step catalogue (the same vocabulary as `references/action-vocabulary.json`).
-2. **Probe before authoring**: `mcp__axiom__open_browser`, then `step` with `goto`, then `scrapeProbe` for every candidate selector (and `get_page_html` for selector research). Never author a selector you haven't probed — `references/tools/` has the call shapes and failure modes.
+2. **Probe before authoring**: `mcp__axiom__open_browser`, then `step` with `goto`, then `scrapeProbe` for every candidate selector (and `get_page_html` for selector research). Never author a selector you haven't probed — the `sessions` and `selectors` manuals (Step 2) have the call shapes and failure modes.
 3. **Author the IR** (not a hand-composed AutomationTemplate) and validate it with `mcp__axiom__compile_ir`; fix its warnings before going on.
-4. **Hand to Step 5** for the confirm-and-save gate — `mcp__axiom__save_automation` takes the IR directly. Saving via raw HTTP (`scripts/save-automation.js`) while the MCP tools are present is an anti-pattern (`references/tools/compile-save.md`).
+4. **Hand to Step 5** for the confirm-and-save gate — `mcp__axiom__save_automation` takes the IR directly. Saving via raw HTTP (`scripts/save-automation.js`) while the MCP tools are present is an anti-pattern (the `compile-save` manual, Step 2).
 5. **Close the browser** (`mcp__axiom__close_browser`) when probing is done. A "session is closed" error is recoverable: open a fresh session and continue — don't retry the old handle.
 
 The file-emitting `BuildNoCodeWorkflow` path below stays correct when the user explicitly wants a JSON file on disk, and is the automatic path in standalone mode. **Don't do both**: in MCP mode the `save_automation` save is the deliverable — skip the Downloads JSON unless the user asked for a file. The coded path is unchanged by MCP mode (the script the user runs uses `@axiom_ai/api`), but you may still probe selectors with the MCP tools before writing it.
@@ -298,7 +308,8 @@ The workflow is the single entry point for the no-code path. It takes a high-lev
    A click that dismisses a cookie/consent banner always carries `"Optional click": true` — the
    banner is absent on many runs and a required click on a missing element fails the run before any
    extract (`references/browser-automation-rules.md`, consent overlays; the validator rejects a
-   consent click without it).
+   consent click without it). The step waits 10 seconds for the banner before passing over it; a
+   number of milliseconds in place of `true` sets that wait.
 
 2. **Invoke the workflow** with the intent + the user's chosen output path:
 

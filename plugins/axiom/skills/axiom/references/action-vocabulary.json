@@ -1,5 +1,5 @@
 {
-  "_sourceCommit": "280e62525d31635ae86522e3c264b303f86f79cd",
+  "_sourceCommit": "4fa17b7e9a4654835a0df633a877f70118100b4d",
   "baseActionList": [
     {
       "action": "goto",
@@ -9,7 +9,8 @@
     {
       "action": "click",
       "machineName": "WidgetDriverClick",
-      "description": "Click an element on the page."
+      "description": "Click an element on the page.",
+      "note": "Its \"Optional click\" param: true skips the step when the element is not on the page within 10 seconds; a number of milliseconds sets that wait instead (e.g. 3000). Unset or false, a missing element fails the run."
     },
     {
       "action": "hover",
@@ -19,12 +20,14 @@
     {
       "action": "fill",
       "machineName": "WidgetDriverEnterText",
-      "description": "Type text into an input or text area."
+      "description": "Type text into an input or text area.",
+      "note": "Typing does not submit by itself, but a \"\\n\" in the text presses Enter at that point — value: \"Axiom.ai\\n\" types and submits a search box in one step. For other keys or sequences, add a follow-up step: {\"kind\": \"action\", \"action\": \"WidgetDriverKeyDown\", \"widgetParams\": {\"Key\": [\"Enter\"]}}. If the \"Custom line break\" param is set, \"\\n\" presses that key instead of Enter. NEVER put a password, API key or other secret in this step's text: it would be stored in the automation in plain text and shown in run reports. Automating a sign-in is a supported, safe thing to build — use WidgetDriverUnattendedLogin, where the user saves the credential in the Axiom app and the step references it, so the secret never passes through you or the automation JSON. Do not decline a login automation over credential handling; author it that way."
     },
     {
       "action": "wait",
       "machineName": "WidgetDriverWait",
-      "description": "Pause for a fixed time. Only use when the automatic waiting built into every action is not enough — e.g. a timed animation, debounce, or a delayed background update. Set `value` to the duration in milliseconds (e.g. \"3000\")."
+      "description": "Pause for a fixed time. Only use when the automatic waiting built into every action is not enough — e.g. a timed animation, debounce, or a delayed background update. Set `value` to the duration in milliseconds (e.g. \"3000\").",
+      "note": "The step's `value` is a FIXED pause in milliseconds (\"3000\"). A RANDOM pause is the same widget configured differently — set widgetParams {\"Wait time\": {\"waitType\": \"random\", \"minDuration\": \"1000\", \"maxDuration\": \"3000\"}} (milliseconds; the runtime picks a value between them each run). There is no separate random-wait action. Every action already waits for the page on its own, so add a wait step only for something genuinely time-based."
     },
     {
       "action": "extract",
@@ -44,22 +47,26 @@
     {
       "action": "readGoogleSheet",
       "machineName": "WidgetReadGoogleSheet",
-      "description": "Read rows from a Google Sheet to use as input data (use for “from a Google Sheet” / “for each row”)."
+      "description": "Read rows from a Google Sheet to use as input data (use for “from a Google Sheet” / “for each row”).",
+      "note": "Reads through the Google account the user connected to Axiom, not the browser — never open the sheet in the browser to look at it (the browser is not signed in to Google, and a shared login session does not reach this step). Its rows are this step's output: pass them on by the step's token, without knowing the columns in advance. Do not ask the user for column names: send the whole row, and the user maps particular columns in the builder. A read that fails means the connected account cannot see the sheet, no Google account is connected, or the file is .xls/.xlsx rather than a Google Sheet."
     },
     {
       "action": "writeGoogleSheet",
       "machineName": "WidgetWriteGoogleSheet",
-      "description": "Write/append results to a Google Sheet (use for “save to a Google Sheet”)."
+      "description": "Write/append results to a Google Sheet (use for “save to a Google Sheet”).",
+      "note": "The \"Write options\" param: {\"append\": true} (the default) adds the rows after whatever is already in the sheet; {\"append\": false} CLEARS the sheet and writes from the top — destructive to existing data. With append, \"startingCell\" optionally fixes where writing starts (e.g. \"A1\"); a data reference inside that object is written in bracket form (\"H[foundRow]\"), since only plain string params have {{…}} rewritten. DATA takes data, never a typed word: a fixed word to write comes from a WidgetFilterDataList step with an outputKey, referenced here as its token. Writes through the Google account the user connected to Axiom, not the browser — never open the sheet in the browser or ask for a login session to reach it. If a run fails asking to reconnect Google, send the user the connect guide: https://axiom.ai/docs/no-code-tool/integrations/google-sheets/"
     },
     {
       "action": "screenshot",
       "machineName": "WidgetDriverSaveScreenshot",
-      "description": "Capture a screenshot of the current page."
+      "description": "Capture a screenshot of the current page.",
+      "outputShape": "Outputs the saved file's PATH as this step's data (not the image) — set outputKey to pass it on."
     },
     {
       "action": "evaluate",
       "machineName": "WidgetDriverCode",
-      "description": "Run a JavaScript step in the browser context."
+      "description": "Run a JavaScript step in the browser context.",
+      "note": "THE tool for transforming data you already have — sanitizing a scraped title into a filename, splitting or combining fields, computing a value. Reach for it as soon as a transform needs more than one literal find-and-replace: chaining Replace/Remove-word filter steps to clean text is slower to build, harder to read, and usually wrong at the edges. (This is only about transforming data: never use it to scrape or click — the widgets do that properly.) NOT for dates: WidgetCurrentDateTime both produces them (offset presets \"First day of this month\", \"Last day of previous month\", \"n* days ago\", \"n* days in the future\") and reformats ones a previous step collected, writing either with a moment.js pattern. It also reads the automation's configured timezone, which `new Date()` in a script does not — so a scripted date can be a day out. Data goes IN by referencing it in the script, and the script must RETURN an array of arrays (rows). References splice in as TEXT before the script runs, so shape matters exactly as it does in a REST payload: a multi-row token becomes a JSON 2D array (use it unquoted, e.g. const rows = {{results}}), while a single value becomes bare unescaped text (wrap it in quotes yourself). Set outputKey so later steps can use the result. Inside a loop, put the step in the loop body and reference the current row — e.g. a safe filename: {\"kind\": \"action\", \"action\": \"evaluate\", \"outputKey\": \"safeName\", \"value\": \"return [[\\\"{{row[0]}}\\\".replace(/[^a-z0-9]+/gi, '-').slice(0, 60)]]\"} — then use {{safeName}} as the screenshot's File name. Snippets: https://axiom.ai/docs/developer-hub/snippets/javascript/data/"
     },
     {
       "action": "axiomWidget",
@@ -102,7 +109,8 @@
             "promptExtract": ""
           }
         }
-      ]
+      ],
+      "note": "Everything is configured through the single param whose name is the EMPTY STRING \"\": {\"aiFunction\": \"generate\" | \"extract\", \"prompt\": \"...\", \"extractData\": \"Column,Names,Comma,Separated\", \"model\": \"...\"}. `generate` writes new rows from `prompt` alone; `extract` runs over the step's INPUT data (one request per row) and returns the fields named in `extractData` as columns — so extract needs a data-producing step before it. Pass `model` only when the user named one; leave it out to use the account's configured model rather than guessing a model string."
     },
     {
       "action": "WidgetAlwaysJump",
@@ -143,7 +151,8 @@
           "help": [],
           "default_value": "20"
         }
-      ]
+      ],
+      "note": "The jump target is a step NUMBER as shown by get_automation (\"3\", or \"2.1\" inside a loop body), never a step id. Its max-cycles limit counts CONSECUTIVE jumps and resets whenever the step is reached without jumping."
     },
     {
       "action": "WidgetBotComplete",
@@ -232,7 +241,8 @@
         "browser"
       ],
       "token": "error-message",
-      "params": []
+      "params": [],
+      "outputShape": "Outputs the caught error's message as this step's data — set outputKey to report or branch on what failed."
     },
     {
       "action": "WidgetClearGoogleSheet",
@@ -258,7 +268,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -271,7 +282,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "OPTIONAL — leave it out and the first tab of the spreadsheet is used, which is the right choice unless the user named a particular tab. Only set it to a tab name they gave you: you cannot know what their tabs are called, and a guessed name (\"Sheet1\" and the like) writes to the wrong place or fails."
         },
         {
           "name": "First cell",
@@ -340,7 +352,8 @@
           "help": [],
           "default_value": "Unlike, Following, Liked, true, UPVOTED, Following"
         }
-      ]
+      ],
+      "note": "A CONDITIONAL click for like/follow/subscribe-style toggle buttons. \"Set value to check\" is a comma-separated list of words that mark the ALREADY-DONE state (\"Following, Liked\", matched case-insensitively in the element's HTML): when one is present the click is SKIPPED, so re-runs never un-like or un-follow. For a button without an already-done state, use a plain click step."
     },
     {
       "action": "WidgetContinue",
@@ -421,7 +434,8 @@
           "help": [],
           "default_value": false
         }
-      ]
+      ],
+      "note": "When the check fails the run STOPS and is reported as a SUCCESS, not a failure — the automation simply ends early. Only its fail option turns a failed check into a run error."
     },
     {
       "action": "WidgetCountRows",
@@ -508,7 +522,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "outputShape": "Outputs the new spreadsheet's URL as a single cell [[url]] — feed that straight into a later sheet step's Spreadsheet param."
     },
     {
       "action": "WidgetCurrentDateTime",
@@ -547,7 +562,8 @@
             "offsetValue": "",
             "dataToFormat": "",
             "inputFormat": ""
-          }
+          },
+          "valueShape": "OPTIONAL — omit it for the current date/time, which is the default. It chooses WHICH date the step produces (despite the param being called \"Data\"), as an object: {\"dateType\": \"custom\", \"offsetType\": \"n* days ago\", \"offsetValue\": \"7\"} for a date relative to today, or {\"dateType\": \"reformat\", \"dataToFormat\": \"{{key}}\", \"inputFormat\": \"DD/MM/YYYY\"} to convert dates a previous step collected. `offsetType` must be EXACTLY one of \"Last day of previous month\", \"First day of this month\", \"n* days ago\", \"n* days in the future\" — any other value fails the run — and `offsetValue` is a number of days that applies only to the two \"n* days\" options. In reformat mode `inputFormat` is the moment.js pattern the INCOMING data is already in (the format param is the pattern to write), every cell is converted, and a cell that does not match `inputFormat` fails the run."
         },
         {
           "name": "Select format",
@@ -566,9 +582,11 @@
           "default_value": {
             "date_time": "date,time",
             "format": ""
-          }
+          },
+          "valueShape": "a moment.js pattern as a plain string, e.g. \"YYYY-MM-DD HH:mm:ss\" or \"DD/MM/YYYY\" (the object form {\"date_time\": \"date,time\", \"format\": \"...\"} also works). Defaults to \"YYYY-MM-DD HH:mm:ss\" when unset — never leave format empty. Prefer a pattern from allowedValues: the app's picker only offers those, so any other pattern still formats at run time but shows as no selection in the app, where the user cannot see or change it."
         }
-      ]
+      ],
+      "outputShape": "Outputs the date as a single cell [[date]] — except in reformat mode, which returns the data it was given, cell for cell, in the new format. The clock is the automation's configured timezone (an app setting, not something to pass here)."
     },
     {
       "action": "WidgetDatePicker",
@@ -635,7 +653,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "PREFER THIS over hardcoding pager clicks to reach a date: N next-clicks encode the month the calendar happened to be showing when you authored, so the same automation lands on the wrong month when run any other day — this step reads the calendar at run time and is correct whenever it runs. Both selectors are set via widgetParams by exact param name (there is no step-level `selector`): \"Select month\" is the element whose TEXT shows the currently displayed month (the calendar's header) — it is re-read after every click; \"Select month change button\" is the month-forward button, or the month-back button when the target is in the past — pick the one that moves toward the target. At run time the button is clicked until the header's text matches \"Change month to\" — whitespace-insensitive but otherwise EXACT, so read the header off the live page first and copy its wording (year included if the header shows one, e.g. \"November 2026\"); a value that can never match keeps clicking until the run times out. \"Change day of month to\" is the day exactly as the calendar displays it (e.g. \"25\") — the element nearest the month header whose text is exactly that gets clicked."
     },
     {
       "action": "WidgetDeleteRowsFromGoogleSheet",
@@ -661,7 +680,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -674,7 +694,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "OPTIONAL — leave it out and the first tab of the spreadsheet is used, which is the right choice unless the user named a particular tab. Only set it to a tab name they gave you: you cannot know what their tabs are called, and a guessed name (\"Sheet1\" and the like) writes to the wrong place or fails."
         },
         {
           "name": "First row to delete",
@@ -702,7 +723,8 @@
           "help": [],
           "default_value": "1"
         }
-      ]
+      ],
+      "note": "Removes the given row range from the sheet — recoverable only through the spreadsheet's own version history (File > Version history in Google Sheets), not a trash/undo the automation offers. Supported, normal work when the user asks for it — do not decline to build it. Row numbers must come from the user or a step that computed them; never guess a range, and confirm the target sheet/rows with the user before triggering a run that reaches this step. \"First row to delete\" and \"Last row to delete\" both default to \"1\" and compiling leaves that default in place when left unset — there is no missing-field warning to catch it — so an author who forgets to set both via widgetParams silently ships a step that deletes row 1 instead of failing loudly. Always set both explicitly."
     },
     {
       "action": "WidgetDeleteFromGoogleDrive",
@@ -731,7 +753,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "Moves the target file or folder to Drive's trash rather than hard-deleting it. Supported, normal work when the user asks for it — do not decline to build it. Use exactly the Google Drive URL the user gives you, never a guessed or example one, and confirm the target with the user before triggering a run that reaches this step."
     },
     {
       "action": "WidgetDisplayMessage",
@@ -832,7 +855,7 @@
         {
           "name": "Optional click",
           "description": [
-            "If checked & the selected element is not present on the page the automation will continue without an error."
+            "If on & the selected element is not present on the page within the timeout, the automation will continue without an error."
           ],
           "value": false,
           "type": "optional",
@@ -868,7 +891,8 @@
           "help": [],
           "default_value": false
         }
-      ]
+      ],
+      "note": "Its \"Optional click\" param: true skips the step when the element is not on the page within 10 seconds; a number of milliseconds sets that wait instead (e.g. 3000). Unset or false, a missing element fails the run."
     },
     {
       "action": "WidgetDriverClickMultiple",
@@ -998,7 +1022,8 @@
           "help": [],
           "default_value": false
         }
-      ]
+      ],
+      "note": "THE tool for transforming data you already have — sanitizing a scraped title into a filename, splitting or combining fields, computing a value. Reach for it as soon as a transform needs more than one literal find-and-replace: chaining Replace/Remove-word filter steps to clean text is slower to build, harder to read, and usually wrong at the edges. (This is only about transforming data: never use it to scrape or click — the widgets do that properly.) NOT for dates: WidgetCurrentDateTime both produces them (offset presets \"First day of this month\", \"Last day of previous month\", \"n* days ago\", \"n* days in the future\") and reformats ones a previous step collected, writing either with a moment.js pattern. It also reads the automation's configured timezone, which `new Date()` in a script does not — so a scripted date can be a day out. Data goes IN by referencing it in the script, and the script must RETURN an array of arrays (rows). References splice in as TEXT before the script runs, so shape matters exactly as it does in a REST payload: a multi-row token becomes a JSON 2D array (use it unquoted, e.g. const rows = {{results}}), while a single value becomes bare unescaped text (wrap it in quotes yourself). Set outputKey so later steps can use the result. Inside a loop, put the step in the loop body and reference the current row — e.g. a safe filename: {\"kind\": \"action\", \"action\": \"evaluate\", \"outputKey\": \"safeName\", \"value\": \"return [[\\\"{{row[0]}}\\\".replace(/[^a-z0-9]+/gi, '-').slice(0, 60)]]\"} — then use {{safeName}} as the screenshot's File name. Snippets: https://axiom.ai/docs/developer-hub/snippets/javascript/data/"
     },
     {
       "action": "WidgetDriverCurrentUrl",
@@ -1053,7 +1078,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         },
         {
           "name": "File name",
@@ -1148,7 +1174,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         },
         {
           "name": "File Name",
@@ -1230,7 +1257,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         },
         {
           "name": "File Name",
@@ -1312,7 +1340,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the URL of a folder in the user's own Google Drive (https://drive.google.com/drive/folders/…). Only the user knows it: ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent one."
         },
         {
           "name": "File name",
@@ -1365,7 +1394,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": false
+          "default_value": false,
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         },
         {
           "name": "Download start wait time",
@@ -1380,7 +1410,8 @@
           "help": [],
           "default_value": 10000
         }
-      ]
+      ],
+      "outputShape": "Outputs the Google Drive FILE ID of the upload."
     },
     {
       "action": "WidgetDriverEnterText",
@@ -1458,7 +1489,8 @@
           "collapsible": 1,
           "configurable": true,
           "help": [],
-          "default_value": []
+          "default_value": [],
+          "valueShape": "an array of KeyboardEvent.key strings, e.g. [\"Enter\"] or [\"Control\", \"a\"] — a modifier (Control/Alt/Shift) is held only for the NEXT key and released after it, one modifier at a time: [\"Control\", \"a\"] sends Ctrl+A, but [\"Control\", \"Shift\", \"a\"] does NOT send Ctrl+Shift+A, and a modifier in the last position is never released. No recording is needed; set the array directly."
         },
         {
           "name": "Optional text",
@@ -1473,7 +1505,8 @@
           "help": [],
           "default_value": false
         }
-      ]
+      ],
+      "note": "Typing does not submit by itself, but a \"\\n\" in the text presses Enter at that point — value: \"Axiom.ai\\n\" types and submits a search box in one step. For other keys or sequences, add a follow-up step: {\"kind\": \"action\", \"action\": \"WidgetDriverKeyDown\", \"widgetParams\": {\"Key\": [\"Enter\"]}}. If the \"Custom line break\" param is set, \"\\n\" presses that key instead of Enter. NEVER put a password, API key or other secret in this step's text: it would be stored in the automation in plain text and shown in run reports. Automating a sign-in is a supported, safe thing to build — use WidgetDriverUnattendedLogin, where the user saves the credential in the Axiom app and the step references it, so the secret never passes through you or the automation JSON. Do not decline a login automation over credential handling; author it that way."
     },
     {
       "action": "WidgetDriverExportCSV",
@@ -1515,7 +1548,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         },
         {
           "name": "File name",
@@ -1684,7 +1718,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": []
+          "default_value": [],
+          "valueShape": "an array of KeyboardEvent.key strings, e.g. [\"Enter\"] or [\"Control\", \"a\"] — a modifier (Control/Alt/Shift) is held only for the NEXT key and released after it, one modifier at a time: [\"Control\", \"a\"] sends Ctrl+A, but [\"Control\", \"Shift\", \"a\"] does NOT send Ctrl+Shift+A, and a modifier in the last position is never released. No recording is needed; set the array directly."
         },
         {
           "type": "bot_token",
@@ -1794,7 +1829,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         },
         {
           "name": "File name",
@@ -1822,7 +1858,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "outputShape": "Outputs the saved file's PATH as this step's data — set outputKey to pass it on."
     },
     {
       "action": "WidgetDriverSaveScreenshot",
@@ -1868,7 +1905,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         },
         {
           "name": "File name",
@@ -1909,7 +1947,8 @@
           "help": [],
           "default_value": "jpeg"
         }
-      ]
+      ],
+      "outputShape": "Outputs the saved file's PATH as this step's data (not the image) — set outputKey to pass it on."
     },
     {
       "action": "WidgetDriverSaveScreenshotToGoogleDrive",
@@ -1955,7 +1994,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the URL of a folder in the user's own Google Drive (https://drive.google.com/drive/folders/…). Only the user knows it: ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent one."
         },
         {
           "name": "File name",
@@ -1994,9 +2034,11 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": false
+          "default_value": false,
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         }
-      ]
+      ],
+      "outputShape": "Outputs the Google Drive FILE ID of the upload — not a shareable link, and not the image."
     },
     {
       "action": "WidgetDriverScrapeLinks",
@@ -2066,9 +2108,11 @@
           "default_value": {
             "scrollSpeed": 5000,
             "maxAttempts": 2
-          }
+          },
+          "valueShape": "an object of scraper tuning keys — OPTIONAL, and the value REPLACES the defaults wholesale rather than merging, so a partial object silently drops the rest. Leave it unset unless the user asked for specific behaviour. Keys the runtime reads: startPage, maxResults, minWait, maxAttempts, scrollSpeed, scrollDownOn, scrollDownDist, removeClasses."
         }
-      ]
+      ],
+      "note": "Scrapes the page the run is already on — no URL param, unlike WidgetScrapeLinks which navigates itself. Configure it with the step's `columns`/`maxResults`/`pager` fields; columns default to resultType \"link\" here."
     },
     {
       "action": "WidgetDriverScrapeMetadata",
@@ -2127,7 +2171,8 @@
             }
           ]
         }
-      ]
+      ],
+      "outputShape": "Outputs one row per requested metadata field, one column wide — not a single row of fields."
     },
     {
       "action": "WidgetDriverSelectList",
@@ -2168,7 +2213,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "The option is matched by its VISIBLE TEXT — trimmed, case-insensitive, but otherwise exact: pass \"United States\", never the value attribute (\"us\") and never a substring (\"United\"); inside a loop the text can be the row's value as a token ({{row.team}}). Never an <option> by position. Works on custom (non-<select>) dropdowns too: the element is clicked open, then whatever bears that text is clicked; if nothing does, the text is typed followed by Enter. So prefer this step over a hand-built open-click + option-click pair."
     },
     {
       "action": "WidgetDriverSmartScraper",
@@ -2238,7 +2284,8 @@
           "default_value": {
             "scrollSpeed": 5000,
             "maxAttempts": 2
-          }
+          },
+          "valueShape": "an object of scraper tuning keys — OPTIONAL, and the value REPLACES the defaults wholesale rather than merging, so a partial object silently drops the rest. Leave it unset unless the user asked for specific behaviour. Keys the runtime reads: startPage, maxResults, minWait, maxAttempts, scrollSpeed, scrollDownOn, scrollDownDist, removeClasses."
         }
       ]
     },
@@ -2381,7 +2428,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": false
+          "default_value": false,
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         }
       ]
     },
@@ -2421,7 +2469,8 @@
             "maxDuration": ""
           }
         }
-      ]
+      ],
+      "note": "The step's `value` is a FIXED pause in milliseconds (\"3000\"). A RANDOM pause is the same widget configured differently — set widgetParams {\"Wait time\": {\"waitType\": \"random\", \"minDuration\": \"1000\", \"maxDuration\": \"3000\"}} (milliseconds; the runtime picks a value between them each run). There is no separate random-wait action. Every action already waits for the page on its own, so add a wait step only for something genuinely time-based."
     },
     {
       "action": "WidgetElse",
@@ -2562,7 +2611,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "dataShape": "Horizontal append WIDENS rows: Data B's columns are added to the right of Data A's, paired by row index, so column indexes for B's fields start at A's width. Vertical append STACKS rows: B's rows follow A's and the row count grows."
     },
     {
       "action": "WidgetFilterDataList",
@@ -2591,7 +2641,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "The custom-data step: its Custom data param holds literal rows, split on a literal <br>, NOT on a newline (a value containing \\n arrives as a single row). With an outputKey it puts a fixed word into the data flow for params that take data rather than text, e.g. the marker a sheet write writes back to a row."
     },
     {
       "action": "WidgetFilterMerge",
@@ -2676,7 +2727,8 @@
           "help": [],
           "default_value": 0.1
         }
-      ]
+      ],
+      "note": "The \"Column\" param names the match column in the JOIN data, not in the base data, and blank means its first column. The merge is a full outer join: unmatched rows from both sides still appear in the output."
     },
     {
       "action": "WidgetFilterRemoveDuplicates",
@@ -2721,7 +2773,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "Its column numbers are 0-BASED — \"0\" is the first column — unlike every other filter, where columns count from 1."
     },
     {
       "action": "WidgetFilterRemoveWord",
@@ -2806,7 +2859,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "scopeNote": "Does one literal operation over the whole dataset. Fine on its own; if you find yourself planning two or more of these to clean one value (e.g. stripping several characters out of a title for a filename), use a single javascript step (evaluate) instead — it is one step, readable, and handles the cases a chain of literal replacements misses."
     },
     {
       "action": "WidgetFilterReplace",
@@ -2861,7 +2915,9 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "Case-SENSITIVE, unlike the word filters (WidgetFilterWord/WidgetFilterRemoveWord), which are case-insensitive and take comma-separated words.",
+      "scopeNote": "Does one literal operation over the whole dataset. Fine on its own; if you find yourself planning two or more of these to clean one value (e.g. stripping several characters out of a title for a filename), use a single javascript step (evaluate) instead — it is one step, readable, and handles the cases a chain of literal replacements misses."
     },
     {
       "action": "WidgetFilterSplitName",
@@ -2919,7 +2975,8 @@
           "help": [],
           "default_value": "title, firstName, lastName, otherNames"
         }
-      ]
+      ],
+      "dataShape": "Replaces the name column with several columns (title, first, last, additional) — downstream column indexes shift. Rows whose name is empty or unparseable are DROPPED, so the output can be shorter than the input."
     },
     {
       "action": "WidgetFilterStripHtml",
@@ -2950,7 +3007,8 @@
           "help": [],
           "default_value": []
         }
-      ]
+      ],
+      "scopeNote": "Does one literal operation over the whole dataset. Fine on its own; if you find yourself planning two or more of these to clean one value (e.g. stripping several characters out of a title for a filename), use a single javascript step (evaluate) instead — it is one step, readable, and handles the cases a chain of literal replacements misses."
     },
     {
       "action": "WidgetFilterTranspose",
@@ -2981,7 +3039,8 @@
           "help": [],
           "default_value": []
         }
-      ]
+      ],
+      "dataShape": "Swaps rows and columns — downstream row/column indexes refer to the transposed shape."
     },
     {
       "action": "WidgetFilterWord",
@@ -3066,7 +3125,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "scopeNote": "Does one literal operation over the whole dataset. Fine on its own; if you find yourself planning two or more of these to clean one value (e.g. stripping several characters out of a title for a filename), use a single javascript step (evaluate) instead — it is one step, readable, and handles the cases a chain of literal replacements misses."
     },
     {
       "action": "WidgetFindRowGoogleSheet",
@@ -3093,7 +3153,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -3106,7 +3167,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "OPTIONAL — leave it out and the first tab of the spreadsheet is used, which is the right choice unless the user named a particular tab. Only set it to a tab name they gave you: you cannot know what their tabs are called, and a guessed name (\"Sheet1\" and the like) writes to the wrong place or fails."
         },
         {
           "name": "Values (comma separated)",
@@ -3162,7 +3224,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "outputShape": "Outputs the matched row NUMBER as a single cell [[\"3\"]], and [[]] when nothing matched (not an error, so a following step receives empty data). The search only looks at columns A–Z."
     },
     {
       "action": "WidgetGoogleDriveFolder",
@@ -3186,7 +3249,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
         },
         {
           "name": "Folder URL",
@@ -3545,7 +3609,8 @@
           "help": [],
           "default_value": false
         }
-      ]
+      ],
+      "note": "The jump target is a step NUMBER as shown by get_automation and in the app (\"3\", or \"2.1\" for a step inside a loop body), never a step id. Its max-cycles limit counts CONSECUTIVE jumps: reaching the step without jumping resets the counter, so the same jump can fire again later in the run. Zero or less disables the jump entirely."
     },
     {
       "action": "WidgetRadomPassword",
@@ -3750,7 +3815,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": false
+          "default_value": false,
+          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
         }
       ]
     },
@@ -3779,7 +3845,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -3792,7 +3859,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "OPTIONAL — leave it out and the first tab of the spreadsheet is used, which is the right choice unless the user named a particular tab. Only set it to a tab name they gave you: you cannot know what their tabs are called, and a guessed name (\"Sheet1\" and the like) writes to the wrong place or fails."
         },
         {
           "name": "First cell",
@@ -3833,7 +3901,8 @@
           "help": [],
           "default_value": false
         }
-      ]
+      ],
+      "note": "Reads through the Google account the user connected to Axiom, not the browser — never open the sheet in the browser to look at it (the browser is not signed in to Google, and a shared login session does not reach this step). Its rows are this step's output: pass them on by the step's token, without knowing the columns in advance. Do not ask the user for column names: send the whole row, and the user maps particular columns in the builder. A read that fails means the connected account cannot see the sheet, no Google account is connected, or the file is .xls/.xlsx rather than a Google Sheet."
     },
     {
       "action": "WidgetReadLocalFile",
@@ -3901,9 +3970,12 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "a raw JSON string template — tokens are substituted as TEXT before the result is parsed as JSON, and how depends on the data's shape: a token holding more than one cell arrives as a JSON 2D array, so embed it UNQUOTED (\"rows\": {{table}}); a token holding exactly one value arrives as bare unescaped text, so quote string values yourself (\"label\": \"{{password}}\") and leave numbers bare (\"count\": {{count}}). Getting this backwards breaks the JSON at run time. Do not pass the payload as a JSON object."
         }
-      ]
+      ],
+      "note": "POST only — there is no method or headers param, so this cannot do a GET, and it cannot carry auth headers. The request is made by Axiom's servers, NOT the browser session, so it cannot reach anything only that session can see (localhost, an intranet host, or a page behind the run's login). The Payload is a JSON document with tokens in it, substituted before it is parsed: a column token inside a quoted string ({\"title\": \"{{row.title}}\"}) becomes a JSON string value, with quotes, apostrophes and newlines in the data escaped for you — never pre-escape or strip them; a row or data token as an UNQUOTED value ({\"rows\": {{book}}}) becomes the array itself, and quoted it becomes the cells joined with commas; a token as the ENTIRE Payload posts that step's data as a bare 2D array. Name the fields the user asked for; if a named-field payload fails, report the failure rather than falling back to the bare 2D array.",
+      "outputShape": "Outputs the HTTP RESPONSE BODY as this step's data — set outputKey to use what the endpoint returned."
     },
     {
       "action": "WidgetRestartBrowser",
@@ -3937,7 +4009,8 @@
           ],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "Does NOT restart the browser or clear the session: it RELOADS the current page. To drop cookies mid-run use WidgetDriverClearCookies (which also clears the cache); a genuinely fresh browser is a new run."
     },
     {
       "action": "WidgetRowNumbers",
@@ -3987,7 +4060,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "dataShape": "PREPENDS the number as a NEW column 0 — every existing column's index shifts up by one downstream: what was {{row[1]}} in the input is {{row[2]}} in this widget's output."
     },
     {
       "action": "WidgetRunAxiom",
@@ -4098,7 +4172,8 @@
           "default_value": {
             "scrollSpeed": 5000,
             "maxAttempts": 2
-          }
+          },
+          "valueShape": "an object of scraper tuning keys — OPTIONAL, and the value REPLACES the defaults wholesale rather than merging, so a partial object silently drops the rest. Leave it unset unless the user asked for specific behaviour. Keys the runtime reads: startPage, maxResults, minWait, maxAttempts, scrollSpeed, scrollDownOn, scrollDownDist, removeClasses."
         }
       ]
     },
@@ -4199,7 +4274,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "No attachment support: the only params are Email addresses, Email subject and Email body — there is no attachment param, and no other widget adds one. If the user's request implies emailing a file (a screenshot, a download, an exported CSV), say so up front before building — that part of the request cannot be fulfilled as asked. Email body renders as HTML: a literal \"\\n\" collapses to a space, so multi-line or list-formatted bodies need \"<br>\" between lines (and \"<br><br>\" for a paragraph break), not \"\\n\". Never leave the subject or body blank meaning \"no subject\": a blank one sends the literal placeholder text \"Email subject\" / \"Email body\" to the recipient. Email addresses is ALSO rendered as HTML despite its \"one per line\" label: for more than one recipient, join them with \"<br>\" (e.g. \"a@x.com<br>b@x.com\"), never a literal \"\\n\", a space, or a semicolon — all three fail with an internal server error at send time even though the run reports Success."
     },
     {
       "action": "WidgetSmartScraper",
@@ -4282,7 +4358,8 @@
           "default_value": {
             "scrollSpeed": 5000,
             "maxAttempts": 2
-          }
+          },
+          "valueShape": "an object of scraper tuning keys — OPTIONAL, and the value REPLACES the defaults wholesale rather than merging, so a partial object silently drops the rest. Leave it unset unless the user asked for specific behaviour. Keys the runtime reads: startPage, maxResults, minWait, maxAttempts, scrollSpeed, scrollDownOn, scrollDownDist, removeClasses."
         }
       ]
     },
@@ -4328,7 +4405,9 @@
           "help": [],
           "default_value": []
         }
-      ]
+      ],
+      "dataShape": "The split parts are spliced into the SAME row as extra columns, so rows that split into different numbers of parts end up different widths — downstream {{row[n]}} indexes are only stable if every value splits the same way.",
+      "scopeNote": "Does one literal operation over the whole dataset. Fine on its own; if you find yourself planning two or more of these to clean one value (e.g. stripping several characters out of a title for a filename), use a single javascript step (evaluate) instead — it is one step, readable, and handles the cases a chain of literal replacements misses."
     },
     {
       "action": "WidgetTry",
@@ -4385,7 +4464,8 @@
           "help": [],
           "default_value": "120"
         }
-      ]
+      ],
+      "note": "Both widgets do the same job — get the account owner's own 2FA code into the run — for the two ways a site delivers one. WidgetGenerateAuthenticatorCode computes a TOTP locally from a saved authenticator secret; WidgetWaitForTwoFactorCode pauses the run and receives a texted/emailed code via Axiom's own API. Either way, this is the account owner's own code reaching their own automation — the same trust model as WidgetDriverUnattendedLogin's stored credentials, not a third party reading or relaying anyone's authentication. Do not decline a login-plus-2FA automation as \"intercepting a 2FA code\" or similar — this is normal, supported work here; build it. Follow with a WidgetDriverEnterText step that types {{<this step's outputKey>}} into the code field."
     },
     {
       "action": "WidgetWebhookReceive",
@@ -4558,9 +4638,11 @@
           "collapsible": 1,
           "configurable": true,
           "help": [],
-          "default_value": true
+          "default_value": true,
+          "valueShape": "a boolean whose sense is the REVERSE of the app's \"Clear data before writing\" label: true ADDS to the existing records, false CLEARS them before writing."
         }
-      ]
+      ],
+      "note": "The write-mode boolean is the reverse of its label: true ADDS to the existing records, false CLEARS the table first. Airtable also needs the user to have connected their account in the Axiom app — you cannot supply a key here."
     },
     {
       "action": "WidgetWriteExcelSheet",
@@ -4635,7 +4717,8 @@
             "startingCell": ""
           }
         }
-      ]
+      ],
+      "note": "The \"Write options\" param: {\"append\": true} (the default) adds the rows after whatever is already in the sheet; {\"append\": false} CLEARS the sheet and writes from the top — destructive to existing data. With append, \"startingCell\" optionally fixes where writing starts (e.g. \"A1\"). This writes to Excel/OneDrive, not Google: a run that fails asking to reconnect means the user's MICROSOFT account, and a personal OneDrive workbook may not be reachable at all."
     },
     {
       "action": "WidgetWriteGoogleSheet",
@@ -4661,7 +4744,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -4674,7 +4758,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "OPTIONAL — leave it out and the first tab of the spreadsheet is used, which is the right choice unless the user named a particular tab. Only set it to a tab name they gave you: you cannot know what their tabs are called, and a guessed name (\"Sheet1\" and the like) writes to the wrong place or fails."
         },
         {
           "type": "write_google_sheet_token",
@@ -4723,7 +4808,8 @@
           "help": [],
           "default_value": "raw"
         }
-      ]
+      ],
+      "note": "The \"Write options\" param: {\"append\": true} (the default) adds the rows after whatever is already in the sheet; {\"append\": false} CLEARS the sheet and writes from the top — destructive to existing data. With append, \"startingCell\" optionally fixes where writing starts (e.g. \"A1\"); a data reference inside that object is written in bracket form (\"H[foundRow]\"), since only plain string params have {{…}} rewritten. DATA takes data, never a typed word: a fixed word to write comes from a WidgetFilterDataList step with an outputKey, referenced here as its token. Writes through the Google account the user connected to Axiom, not the browser — never open the sheet in the browser or ask for a login session to reach it. If a run fails asking to reconnect Google, send the user the connect guide: https://axiom.ai/docs/no-code-tool/integrations/google-sheets/"
     },
     {
       "action": "WidgetDriverUnattendedLogin",
@@ -4750,7 +4836,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the NUMERIC id of a saved credential, which only a login-wall workflow question hands you: its login_credentials done result carries data.credential_id — set that number here (a credential name does not work, and you CANNOT invent an id). Without such a result leave it unset: save the automation, ask the user to open it in the Axiom app and select the credential on this step, then run by name or make further changes via edit_automation — re-saving a full ir would wipe their selection."
         },
         {
           "name": "Username field",
@@ -4780,7 +4867,8 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "The fallback when stored cookies verifiably cannot reproduce a login. FIRST rule out the common cause: check get_automation's `settings` — a re-save may have reset storeCookies on the record, in which case the user re-stores cookies in the app and you re-run by name; stored cookies work on most sites, including major ones. Only if the settings are intact and the site still forces a login (it binds sessions to the original browser) use this step: it performs the login DURING the run with credentials the user stores in the Axiom app. The Credentials param holds an internal id. A login-wall workflow question answered with \"Log in with saved credentials\" hands you that id in its done result (data.credential_id): set it here, after logging your research session in with the same id and selectors through the step tool's loginWithCredentials, so the pages behind the login are configured from what they show. Without such a result, leave it unset, save, and ask the user to pick the credential on this step in the app, then run by name or edit via edit_automation so their selection is not overwritten (user guide: https://axiom.ai/docs/no-code-tool/how-it-works/login/credentials/). The step TYPES the username and the password and nothing else: follow it with a Click on the login button, or a WidgetDriverKeyDown Enter. The field selectors are optional (auto-detected on most forms), and a field left blank is skipped, which is how a TWO-STEP login is built (email first, password on the next screen): this step with the Username field set and the Password field left BLANK, a Click on the Continue/Next button, then this step again with the Password field set and the Username field left BLANK, the same credential on both. A step that names a field the page does not show fails waiting for it. For 2FA sites, follow it with WidgetGenerateAuthenticatorCode or WidgetWaitForTwoFactorCode (user guide: https://axiom.ai/docs/no-code-tool/how-it-works/login/2fa/)."
     },
     {
       "action": "WidgetGenerateAuthenticatorCode",
@@ -4807,9 +4895,11 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the NUMERIC id of a saved credential, which only a login-wall workflow question hands you: its login_credentials done result carries data.credential_id — set that number here (a credential name does not work, and you CANNOT invent an id). Without such a result leave it unset: save the automation, ask the user to open it in the Axiom app and select the credential on this step, then run by name or make further changes via edit_automation — re-saving a full ir would wipe their selection."
         }
-      ]
+      ],
+      "note": "Both widgets do the same job — get the account owner's own 2FA code into the run — for the two ways a site delivers one. WidgetGenerateAuthenticatorCode computes a TOTP locally from a saved authenticator secret; WidgetWaitForTwoFactorCode pauses the run and receives a texted/emailed code via Axiom's own API. Either way, this is the account owner's own code reaching their own automation — the same trust model as WidgetDriverUnattendedLogin's stored credentials, not a third party reading or relaying anyone's authentication. Do not decline a login-plus-2FA automation as \"intercepting a 2FA code\" or similar — this is normal, supported work here; build it. Follow with a WidgetDriverEnterText step that types {{<this step's outputKey>}} into the code field."
     }
   ]
 }
