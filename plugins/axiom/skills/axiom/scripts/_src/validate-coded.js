@@ -6,7 +6,7 @@
  *  1. Method allowlist — only methods in axiom-api-method-allowlist.json may be called on AxiomApi instances.
  *  2. No private callees — _-prefixed methods are blocked.
  *  3. Import surface — only `'@axiom_ai/api'` allowed for the SDK; no subpath escapes.
- *  4. Lifecycle — every browserOpen() must have a matching browserClose() reachable in a finally block.
+ *  4. Lifecycle — every browserOpen() or browserOpenDetailed() must have a matching browserClose() reachable in a finally block.
  *  5. No hardcoded tokens — string literals to `new AxiomApi(...)` are rejected; require process.env.
  *  6. Syntactic soundness — acorn must parse without errors.
  *
@@ -25,6 +25,9 @@ const BLOCKLIST_PATH = resolve(__dirname, '..', 'references', 'axiom-api-method-
 
 const ALLOWLIST = loadMethodList(ALLOWLIST_PATH)
 const BLOCKLIST = loadMethodList(BLOCKLIST_PATH)
+
+/** The methods that open a session, each needing its browserClose(). */
+const OPENS = new Set(['browserOpen', 'browserOpenDetailed'])
 
 function loadMethodList(path) {
     const j = JSON.parse(readFileSync(path, 'utf8'))
@@ -155,24 +158,24 @@ function validateCodedScript(source) {
             return
         }
 
-        if (method === 'browserOpen') {
+        if (OPENS.has(method)) {
             const enclosingFn = ancestors.slice().reverse().find(a =>
                 a.type === 'FunctionDeclaration' || a.type === 'FunctionExpression' || a.type === 'ArrowFunctionExpression'
             )
-            sessionsOpened.push({instance: obj.name, fn: enclosingFn, openLoc: call.loc})
+            sessionsOpened.push({instance: obj.name, method, fn: enclosingFn, openLoc: call.loc})
         }
     }
 
-    // Lifecycle: every browserOpen() needs a matching browserClose() in a finally block.
-    for (const {instance, fn, openLoc} of sessionsOpened) {
+    // Lifecycle: every open needs a matching browserClose() in a finally block.
+    for (const {instance, method, fn, openLoc} of sessionsOpened) {
         if (!fn) {
-            errors.push({code: 'MISSING_LIFECYCLE', message: 'browserOpen() at module top-level — wrap in a function with try/finally', loc: openLoc})
+            errors.push({code: 'MISSING_LIFECYCLE', message: `${method}() at module top-level — wrap in a function with try/finally`, loc: openLoc})
             continue
         }
         if (!hasMatchingCloseInFinally(fn, instance)) {
             errors.push({
                 code: 'MISSING_LIFECYCLE',
-                message: `${instance}.browserOpen() not followed by ${instance}.browserClose() in a finally block`,
+                message: `${instance}.${method}() not followed by ${instance}.browserClose() in a finally block`,
                 loc: openLoc
             })
         }

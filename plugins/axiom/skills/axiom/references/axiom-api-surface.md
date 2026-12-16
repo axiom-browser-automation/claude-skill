@@ -7,9 +7,10 @@ Authoritative list of methods Claude may emit when producing a coded axiom. Anyt
 | Method | Signature | Notes |
 |---|---|---|
 | `browserOpen(options?)` | `async browserOpen(options?: object): Promise<string>` | Opens a cloud browser session. Returns the CDP endpoint and caches it on the instance as `axiom.cdpLink`. `options` are the session's settings, below. |
+| `browserOpenDetailed(options?)` | `async browserOpenDetailed(options?: object): Promise<{endpoint, region?, regions?}>` | Opens a session as `browserOpen` does, with the same options, and answers what the backend says of its region with the handle: `endpoint` is the CDP endpoint, `region` the region the session was given (`null` for none), `regions` the account's regions (`{default, regions: [{name, label}]}`). `region` and `regions` are absent when the backend's answer does not carry them. |
 | `browserClose(cdpLink?)` | `async browserClose(cdpLink?: string): Promise<string>` | Closes the session. Pass `cdpLink` only if you're closing a session from a different instance (rare). |
 
-Every coded axiom must wrap step calls in `try { … } finally { await axiom.browserClose() }` — the validator enforces this.
+Every coded axiom must wrap step calls in `try { … } finally { await axiom.browserClose() }` — the validator enforces this for either open.
 
 ### Session settings — `browserOpen(options)`
 
@@ -24,6 +25,7 @@ Fixed for the life of the session; to change one, close and reopen. All optional
 | `timezone: string` | The site shows times or availability by visitor timezone. IANA name, e.g. `'America/New_York'`. |
 | `blockResources: object` | Heavy pages where only the text matters. URL pattern → resource types: `{'*': ['image', 'font']}`. Don't block `script`, `xhr` or `fetch` on client-rendered pages. |
 | `proxy: {server, username?, password?}` | The user's code must reach the site through their proxy. A list picks one at random per session. Read the credentials from the environment — never write them into the script. |
+| `region: string` | The site answers by visitor country and the user has chosen one of their account's regions: the session's traffic leaves from there. A region name, e.g. `'us-east'`; `browserOpenDetailed` lists the account's. Only on the user's word, never your own choice. The `desktop` target ignores it. |
 | `reuse: string \| true` | Reopening after a suspected session loss: returns the old session if it is still alive instead of a second browser. |
 
 ## Navigation

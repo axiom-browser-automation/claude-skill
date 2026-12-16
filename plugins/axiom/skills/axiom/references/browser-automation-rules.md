@@ -62,11 +62,49 @@ It is met with a setting, in every kind of job:
   edit from this research sets the bypass on the automation (`settings_carried`
   in the result), so the verification run passes the check the same way: run
   it as for any automation, and tell the user the setting is on.
-- If the reopened browser still shows the check, open nothing further: save
-  the steps whose targets you could not see without selectors, run once, and
-  report the automation UNVERIFIED, naming the bot check. On the desktop host,
-  also name the app's "Attach to existing Chrome" mode, which runs in a
-  browser the user has already validated.
+- A check can be slow. If the reopened browser still shows it, wait 30
+  seconds and read again, twice at most. A check still there after that did
+  not clear in time, which is not the site blocking anything: open nothing
+  further, save the steps whose targets you could not see without selectors,
+  run once, and report the automation UNVERIFIED, naming the bot check. On the
+  cloud host, tell the user in plain words that the check did not clear in
+  time, that another attempt may get through, and that if it keeps happening
+  the Axiom desktop app uses their own connection
+  (https://axiom.ai/install-desktop-app). On the desktop host, name the app's
+  "Attach to existing Chrome" mode, which runs in a browser the user has
+  already validated.
+
+## Sites that refuse the cloud browser
+On the cloud host `get_page_html` names a page that is the site turning the
+browser away, by what the page itself shows about why. None of them is a page
+still loading, and none is helped by reopening, retrying or a run.
+- **A refusal signed by a service that screens cloud and datacentre traffic**
+  (Akamai's "Access Denied" with its Reference number, Cloudflare's "you have
+  been blocked" page once the bypass is on, an Incapsula incident page, "Proxy
+  or VPN detected"), or **a notice that the site is not available in this
+  country or region, when the read names it a refusal**. Ask nothing about a
+  login or the address. The page does
+  not prove why, so the user is told what happened and what they could try,
+  never that it will work: the site refused Axiom's cloud browser, sites often
+  do this to cloud traffic (or: the site says it is not available where the
+  cloud browser runs), and the Axiom desktop app uses their own connection, so
+  it may work there (https://axiom.ai/install-desktop-app). Never "this site
+  blocks cloud browsers", and never the desktop app as a fix. The site's pages
+  were never seen, so nothing about the site is presented as built, found or
+  nearly done. A job brief says which question to ask and what the final
+  message carries.
+- **A forbidden page**: "403 Forbidden" or "Access Denied" that says nothing
+  about why. That is usually a page that needs a login or an address that is
+  wrong. It is no sign that the site refuses cloud browsers: never say so and
+  never offer the desktop app for it. A job brief says what to ask.
+
+## Sites that answer by visitor country
+A notice that the content is not available in the visitor's country or
+region, HTTP 451, or a forced redirect to another country's site is none of
+the above while a region is left to try: the session manual's Region section
+says what to ask the user and what to do with the answer. Once the browser is
+in a region the user chose for the site, or the account has no other region,
+`get_page_html` names the notice a refusal, and it is handled as one.
 
 ## Elements inside frames
 An element inside an `<iframe>` (an embedded form, a payment field, an
@@ -81,7 +119,10 @@ misses on a page with frames says so (`frames_hint`).
   run will. Select the element as it appears in its frame's document, never
   through the `<iframe>`, and prove it with a probe.
 - Every save and edit from that research sets iframes on the automation
-  (`settings_carried` in the result).
+  (`settings_carried` in the result). Every step of a run with iframes on
+  searches every frame, which can make a step miss content on a page full of
+  embedded frames (ads, video players): run the saved automation and see the
+  data it returns before you report it working.
 
 ## Login walls
 
@@ -114,7 +155,11 @@ with advice about the desktop app or the Store cookies run option. A
   built from credentials: offer the login session only.
 - A username or password the user wrote in their request is no exception: a
   secret is never typed into a step or saved in the automation, whoever
-  supplied it. The compiler refuses a step that types into a password field.
+  supplied it. The compiler removes a step that types literal text into a
+  password field, and a Code step that sets one.
+- A value another step produces at run time is not a saved secret: a sign-up
+  form's generated password is typed into its password fields as that step's
+  data token alone.
 
 ## Cookie/consent overlays
 
@@ -134,6 +179,13 @@ overlay, not the page. Three obligations, always all three:
    (the no-code validator rejects a consent click without it). Coded / MCP:
    `click(selector, 'left', true)` — the third argument. How long either
    form waits for the banner, and how to change it, is the step's own entry.
+
+A banner whose buttons sit in an iframe is the exception: it does not cover
+the page for a session without iframes, and reaching it turns iframes on for
+the whole automation. When the content the automation needs reads behind it,
+build without the click, keep iframes off, and say in your closing message
+that the banner is left open. Reach it with iframes only when it blocks the
+content.
 
 ## Sessions are scarce and watched
 

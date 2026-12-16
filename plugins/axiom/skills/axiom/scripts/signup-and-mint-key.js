@@ -72,7 +72,8 @@ async function signupAndMintKey(opts) {
                 country: '',
                 role: '',
                 campaign: 'claude-skill',
-                language: 'en-GB'
+                language: 'en-GB',
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
             })
         })
         const createJson = await safeJson(createRes)

@@ -1,5 +1,5 @@
 {
-  "_sourceCommit": "4fa17b7e9a4654835a0df633a877f70118100b4d",
+  "_sourceCommit": "3d439239f4044e33b429bcf12344160359471778",
   "baseActionList": [
     {
       "action": "goto",
@@ -21,7 +21,7 @@
       "action": "fill",
       "machineName": "WidgetDriverEnterText",
       "description": "Type text into an input or text area.",
-      "note": "Typing does not submit by itself, but a \"\\n\" in the text presses Enter at that point — value: \"Axiom.ai\\n\" types and submits a search box in one step. For other keys or sequences, add a follow-up step: {\"kind\": \"action\", \"action\": \"WidgetDriverKeyDown\", \"widgetParams\": {\"Key\": [\"Enter\"]}}. If the \"Custom line break\" param is set, \"\\n\" presses that key instead of Enter. NEVER put a password, API key or other secret in this step's text: it would be stored in the automation in plain text and shown in run reports. Automating a sign-in is a supported, safe thing to build — use WidgetDriverUnattendedLogin, where the user saves the credential in the Axiom app and the step references it, so the secret never passes through you or the automation JSON. Do not decline a login automation over credential handling; author it that way."
+      "note": "Typing does not submit by itself, but a \"\\n\" in the text presses Enter at that point — value: \"Axiom.ai\\n\" types and submits a search box in one step. For other keys or sequences, add a follow-up step: {\"kind\": \"action\", \"action\": \"WidgetDriverKeyDown\", \"widgetParams\": {\"Key\": [\"Enter\"]}}. If the \"Custom line break\" param is set, \"\\n\" presses that key instead of Enter. NEVER put a password, API key or other secret in this step's text: it would be stored in the automation in plain text. A value another step produces at run time (a generated password for a sign-up form) is typed as that step's data token alone, \"{{key}}\", which stores nothing; that is the one text the compiler keeps on a password field. Automating a sign-in is a supported, safe thing to build — use WidgetDriverUnattendedLogin, where the user saves the credential in the Axiom app and the step references it, so the secret never passes through you or the automation JSON. Do not decline a login automation over credential handling; author it that way."
     },
     {
       "action": "wait",
@@ -269,7 +269,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
+          "valueShape": "the URL or id of the user's own spreadsheet. Use exactly what they gave you. Only the user knows it: when they have not named one, ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -681,7 +681,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
+          "valueShape": "the URL or id of the user's own spreadsheet. Use exactly what they gave you. Only the user knows it: when they have not named one, ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -751,7 +751,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the URL of a file in the user's own Google Drive (https://drive.google.com/file/d/…). Only the user knows it: ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent one."
         }
       ],
       "note": "Moves the target file or folder to Drive's trash rather than hard-deleting it. Supported, normal work when the user asks for it — do not decline to build it. Use exactly the Google Drive URL the user gives you, never a guessed or example one, and confirm the target with the user before triggering a run that reaches this step."
@@ -972,9 +973,11 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": 0
+          "default_value": 0,
+          "valueShape": "a tab number: 0 is the last opened tab, 1 is the leftmost tab, 2 the second from the left, and so on."
         }
-      ]
+      ],
+      "note": "0 closes the last opened tab. After closing the tab the run is on, add a Switch browser tab step naming the tab to continue on."
     },
     {
       "action": "WidgetDriverCode",
@@ -1079,7 +1082,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. It has no default and only the user knows their real path — ask for it before you save or run; never guess one."
         },
         {
           "name": "File name",
@@ -1092,7 +1095,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the name the file is saved under, which is the user's to choose. Use the name they gave you: when they gave none and the field is required, ask for it once when you build the step; never invent one."
         },
         {
           "name": "Overwrite existing file",
@@ -1175,7 +1179,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. It has no default and only the user knows their real path — ask for it before you save or run; never guess one."
         },
         {
           "name": "File Name",
@@ -1188,7 +1192,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the name the file is saved under, which is the user's to choose. Use the name they gave you: when they gave none and the field is required, ask for it once when you build the step; never invent one."
         },
         {
           "name": "Force download",
@@ -1258,7 +1263,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. It has no default and only the user knows their real path — ask for it before you save or run; never guess one."
         },
         {
           "name": "File Name",
@@ -1271,7 +1276,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the name the file is saved under, which is the user's to choose. Use the name they gave you: when they gave none and the field is required, ask for it once when you build the step; never invent one."
         },
         {
           "name": "Overwrite existing file",
@@ -1354,7 +1360,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the name the file is saved under, which is the user's to choose. Use the name they gave you: when they gave none and the field is required, ask for it once when you build the step; never invent one."
         },
         {
           "name": "Force download",
@@ -1395,7 +1402,7 @@
           "configurable": true,
           "help": [],
           "default_value": false,
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "OPTIONAL — an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\", read only when the automation runs in the desktop app. \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Leave it unset unless the user names a folder; never guess one."
         },
         {
           "name": "Download start wait time",
@@ -1506,7 +1513,7 @@
           "default_value": false
         }
       ],
-      "note": "Typing does not submit by itself, but a \"\\n\" in the text presses Enter at that point — value: \"Axiom.ai\\n\" types and submits a search box in one step. For other keys or sequences, add a follow-up step: {\"kind\": \"action\", \"action\": \"WidgetDriverKeyDown\", \"widgetParams\": {\"Key\": [\"Enter\"]}}. If the \"Custom line break\" param is set, \"\\n\" presses that key instead of Enter. NEVER put a password, API key or other secret in this step's text: it would be stored in the automation in plain text and shown in run reports. Automating a sign-in is a supported, safe thing to build — use WidgetDriverUnattendedLogin, where the user saves the credential in the Axiom app and the step references it, so the secret never passes through you or the automation JSON. Do not decline a login automation over credential handling; author it that way."
+      "note": "Typing does not submit by itself, but a \"\\n\" in the text presses Enter at that point — value: \"Axiom.ai\\n\" types and submits a search box in one step. For other keys or sequences, add a follow-up step: {\"kind\": \"action\", \"action\": \"WidgetDriverKeyDown\", \"widgetParams\": {\"Key\": [\"Enter\"]}}. If the \"Custom line break\" param is set, \"\\n\" presses that key instead of Enter. NEVER put a password, API key or other secret in this step's text: it would be stored in the automation in plain text. A value another step produces at run time (a generated password for a sign-up form) is typed as that step's data token alone, \"{{key}}\", which stores nothing; that is the one text the compiler keeps on a password field. Automating a sign-in is a supported, safe thing to build — use WidgetDriverUnattendedLogin, where the user saves the credential in the Axiom app and the step references it, so the secret never passes through you or the automation JSON. Do not decline a login automation over credential handling; author it that way."
     },
     {
       "action": "WidgetDriverExportCSV",
@@ -1549,7 +1556,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. It has no default and only the user knows their real path — ask for it before you save or run; never guess one."
         },
         {
           "name": "File name",
@@ -1562,7 +1569,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the name the file is saved under, which is the user's to choose. Use the name they gave you: when they gave none and the field is required, ask for it once when you build the step; never invent one."
         },
         {
           "name": "Overwrite existing file",
@@ -1616,7 +1624,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "an ABSOLUTE path to a file on the user's machine, e.g. \"/Users/name/Documents/orders.csv\" or \"C:\\\\Users\\\\name\\\\Documents\\\\orders.csv\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it before you save or run; never guess one."
         }
       ]
     },
@@ -1830,7 +1839,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. It has no default and only the user knows their real path — ask for it before you save or run; never guess one."
         },
         {
           "name": "File name",
@@ -1906,7 +1915,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. It has no default and only the user knows their real path — ask for it before you save or run; never guess one."
         },
         {
           "name": "File name",
@@ -1919,7 +1928,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the name the file is saved under, which is the user's to choose. Use the name they gave you: when they gave none and the field is required, ask for it once when you build the step; never invent one."
         },
         {
           "name": "Overwrite existing file",
@@ -2035,7 +2045,7 @@
           "configurable": true,
           "help": [],
           "default_value": false,
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "OPTIONAL — an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\", read only when the automation runs in the desktop app. \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Leave it unset unless the user names a folder; never guess one."
         }
       ],
       "outputShape": "Outputs the Google Drive FILE ID of the upload — not a shareable link, and not the image."
@@ -2374,9 +2384,11 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": 0
+          "default_value": 0,
+          "valueShape": "a tab number: 0 is the last opened tab, 1 is the leftmost tab, 2 the second from the left, and so on."
         }
-      ]
+      ],
+      "note": "A click that opens a new tab or popup leaves the run on the tab it was on, and every later step keeps acting there. Follow such a click with this step set to 0, the last opened tab, before any step meant for the new tab. Without it a scrape that also matches the old page succeeds with the old page's data."
     },
     {
       "action": "WidgetDriverUploadFromGoogleDrive",
@@ -2415,7 +2427,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the URL of a file in the user's own Google Drive (https://drive.google.com/file/d/…). Only the user knows it: ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent one."
         },
         {
           "name": "Local folder",
@@ -2429,7 +2442,7 @@
           "configurable": true,
           "help": [],
           "default_value": false,
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "OPTIONAL — an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\", read only when the automation runs in the desktop app. \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Leave it unset unless the user names a folder; never guess one."
         }
       ]
     },
@@ -2642,7 +2655,7 @@
           "default_value": ""
         }
       ],
-      "note": "The custom-data step: its Custom data param holds literal rows, split on a literal <br>, NOT on a newline (a value containing \\n arrives as a single row). With an outputKey it puts a fixed word into the data flow for params that take data rather than text, e.g. the marker a sheet write writes back to a row."
+      "note": "The custom-data step: its Custom data param holds literal rows, split on a literal <br>, NOT on a newline (a value containing \\n arrives as a single row). Every row is ONE column: a comma or tab inside a line stays part of the value, so {{row[1]}} and beyond read nothing. Data with several columns is one line per row with a separator between the values, then a Split by character step (WidgetSplitByCharacter) on that separator reading this step's output, placed before the loop; the loop reads the split step's output, where {{row[0]}} is the first value, {{row[1]}} the second, and so on. The separator must be one no value contains. With an outputKey it puts a fixed word into the data flow for params that take data rather than text, e.g. the marker a sheet write writes back to a row."
     },
     {
       "action": "WidgetFilterMerge",
@@ -3154,7 +3167,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
+          "valueShape": "the URL or id of the user's own spreadsheet. Use exactly what they gave you. Only the user knows it: when they have not named one, ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -3250,7 +3263,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
+          "valueShape": "the URL or id of the user's own spreadsheet. Use exactly what they gave you. Only the user knows it: when they have not named one, ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent or guess one."
         },
         {
           "name": "Folder URL",
@@ -3487,7 +3500,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "an ABSOLUTE path to a file on the user's machine, e.g. \"/Users/name/Documents/orders.csv\" or \"C:\\\\Users\\\\name\\\\Documents\\\\orders.csv\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it before you save or run; never guess one."
         },
         {
           "name": "First cell",
@@ -3802,7 +3816,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the URL of a file in the user's own Google Drive (https://drive.google.com/file/d/…). Only the user knows it: ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent one."
         },
         {
           "name": "Local folder",
@@ -3816,7 +3831,7 @@
           "configurable": true,
           "help": [],
           "default_value": false,
-          "valueShape": "an ABSOLUTE path on the machine running the automation, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it; leave unset to use the app's default download folder."
+          "valueShape": "OPTIONAL — an ABSOLUTE path to a folder on the user's machine, e.g. \"/Users/name/Desktop\" or \"C:\\\\Users\\\\name\\\\Downloads\", read only when the automation runs in the desktop app. \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Leave it unset unless the user names a folder; never guess one."
         }
       ]
     },
@@ -3846,7 +3861,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
+          "valueShape": "the URL or id of the user's own spreadsheet. Use exactly what they gave you. Only the user knows it: when they have not named one, ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -3929,7 +3944,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "an ABSOLUTE path to a file on the user's machine, e.g. \"/Users/name/Documents/orders.csv\" or \"C:\\\\Users\\\\name\\\\Documents\\\\orders.csv\". \"~\" is not expanded and a bare name resolves from the filesystem root, so both fail. Only the user knows their real path — ask for it before you save or run; never guess one."
         }
       ]
     },
@@ -3957,7 +3973,8 @@
           "collapsible": 0,
           "configurable": true,
           "help": [],
-          "default_value": ""
+          "default_value": "",
+          "valueShape": "the address the user's webhook listens on. Only the user knows it: ask for it once when you build the step, and leave it empty if they would rather set it in the builder; never invent one or put a placeholder in its place."
         },
         {
           "name": "Payload",
@@ -4571,7 +4588,9 @@
           "help": [],
           "default_value": ""
         }
-      ]
+      ],
+      "note": "No rows arrive while you build, so the step fails, reporting that no data was received, unless it has sample rows. Save realistic sample rows in Test data, in the shape the other app will send, as a JSON 2D array or as lines of comma-separated values, and verify the steps after it on them. Rows passed in run_automation's `data` replace Test data for that one run; Test data is ignored whenever real rows arrive, so it is safe to leave saved. Never disable this step to get a run through: every step that reads its data then has nothing to work on. The step needs nothing else from the user: its API Credentials and JSON payload example are things the app shows on the step, not values to set or ask for.",
+      "outputShape": "Outputs the rows another app sends when it starts the run (Zapier, Make, a webhook, the API) as this step's data: one row per inner array, columns by index. Set outputKey and loop over it."
     },
     {
       "action": "WidgetWriteAirtable",
@@ -4745,7 +4764,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "the spreadsheet the user named — its URL or id. Use exactly what they gave you; never invent or guess one."
+          "valueShape": "the URL or id of the user's own spreadsheet. Use exactly what they gave you. Only the user knows it: when they have not named one, ask for it once when you build the step, and leave it empty if they would rather pick it in the builder; never invent or guess one."
         },
         {
           "name": "Sheet name",
@@ -4837,7 +4856,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "the NUMERIC id of a saved credential, which only a login-wall workflow question hands you: its login_credentials done result carries data.credential_id — set that number here (a credential name does not work, and you CANNOT invent an id). Without such a result leave it unset: save the automation, ask the user to open it in the Axiom app and select the credential on this step, then run by name or make further changes via edit_automation — re-saving a full ir would wipe their selection."
+          "valueShape": "the NUMERIC id of a saved credential, which only a login-wall workflow question hands you: its login_credentials done result carries data.credential_id — set that number here (a credential name does not work, and you CANNOT invent an id). Without such a result leave it unset: save the automation, ask the user to open it in the Axiom app and select the credential on this step (user guide: https://axiom.ai/docs/no-code-tool/how-it-works/login/credentials/), then run by name or make further changes via edit_automation — re-saving a full ir would wipe their selection."
         },
         {
           "name": "Username field",
@@ -4896,7 +4915,7 @@
           "configurable": true,
           "help": [],
           "default_value": "",
-          "valueShape": "the NUMERIC id of a saved credential, which only a login-wall workflow question hands you: its login_credentials done result carries data.credential_id — set that number here (a credential name does not work, and you CANNOT invent an id). Without such a result leave it unset: save the automation, ask the user to open it in the Axiom app and select the credential on this step, then run by name or make further changes via edit_automation — re-saving a full ir would wipe their selection."
+          "valueShape": "the NUMERIC id of a saved credential, which only a login-wall workflow question hands you: its login_credentials done result carries data.credential_id — set that number here (a credential name does not work, and you CANNOT invent an id). Without such a result leave it unset: save the automation, ask the user to open it in the Axiom app and select the credential on this step (user guide: https://axiom.ai/docs/no-code-tool/how-it-works/login/credentials/), then run by name or make further changes via edit_automation — re-saving a full ir would wipe their selection."
         }
       ],
       "note": "Both widgets do the same job — get the account owner's own 2FA code into the run — for the two ways a site delivers one. WidgetGenerateAuthenticatorCode computes a TOTP locally from a saved authenticator secret; WidgetWaitForTwoFactorCode pauses the run and receives a texted/emailed code via Axiom's own API. Either way, this is the account owner's own code reaching their own automation — the same trust model as WidgetDriverUnattendedLogin's stored credentials, not a third party reading or relaying anyone's authentication. Do not decline a login-plus-2FA automation as \"intercepting a 2FA code\" or similar — this is normal, supported work here; build it. Follow with a WidgetDriverEnterText step that types {{<this step's outputKey>}} into the code field."

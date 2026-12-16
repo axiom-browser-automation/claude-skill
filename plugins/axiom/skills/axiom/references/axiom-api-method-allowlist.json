@@ -3,6 +3,7 @@
   "_description": "User-facing methods on the AxiomApi instance. Coded scripts may only call these. Internal/private methods are in axiom-api-method-blocklist.json.",
   "lifecycle": [
     "browserOpen",
+    "browserOpenDetailed",
     "browserClose"
   ],
   "navigation": [

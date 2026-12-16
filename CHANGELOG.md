@@ -2,6 +2,76 @@
 
 ## Unreleased
 
+## 0.18.0 — Axiom 5.5.0
+
+### A region for a site that answers by visitor country
+
+An automation's cloud runs can leave from one of the account's regions. With the
+desktop app's MCP server the region is named in `settings` on a save, only on the
+user's word and never as the agent's own choice; runs on the user's own computer
+ignore it. The server's session manual has the rule. In code, `@axiom_ai/api` 1.5.0
+takes `region` on `browserOpen`, and its `browserOpenDetailed` answers the region the
+session was given and the account's regions. `axiom-api-surface.md` and the method
+allowlist carry both, and the coded validator asks for a `browserClose()` in a
+`finally` after either open.
+
+### A failing automation is repaired in MCP mode
+
+With the MCP server present, a complaint about an existing automation is handled by
+the server's instructions for debugging one: read the failed run, find the step at
+fault on the live page, patch it and confirm with a run. Standalone mode hands the
+user to the chat in the Axiom dashboard.
+
+### A later save updates by id
+
+`SKILL.md` keeps the id the first save returns and saves by it: on the server, a
+save by name alone creates a second automation beside the first.
+
+### Run reports state an outcome
+
+`get_run_report` gives each run's `outcome`: `success`, `failed`, `in_progress` or
+`stopped`. A failed run is a report to read, with its errors and debugging advice,
+and the call fails only when no report could be read. An `in_progress` report is a
+run that has not finished.
+
+### Consent banners are flagged on the page
+
+A page read or a navigation says when a consent manager's banner is open. A banner
+whose buttons sit in an iframe is left open when the content behind it reads, so the
+automation keeps iframes off; the browser-automation rules carry the exception, and
+say that a run with iframes on is checked by the data it returns.
+
+### A slow bot check gets time, and a refusal is named
+
+A bot check still showing after the browser reopens is read again after 30 seconds,
+twice at most, before the automation is reported unverified. On a cloud browser, a
+page that is the site turning the browser away is named a refusal or a forbidden
+page, and the rules say what the user is told for each.
+
+### Passwords
+
+The compiler removes a step that types literal text into a password field, and a Code
+step that sets one. A password another step generates at run time, for a sign-up
+form, is typed as that step's data token.
+
+### Values only the user has
+
+In the action vocabulary, the value shape of a param only the user can fill says how
+the value is obtained: asked for when the step is built or left for the user to set
+in the builder, or a path on the user's machine, which exists only where the
+automation runs in the desktop app.
+
+### Step notes
+
+"Receive data from another app" keeps sample rows in its Test data so the steps after
+it can be verified, and `data` on a run replaces them for that run. The tab steps
+explain tab numbers: 0 is the last opened tab. A custom-data row is one column.
+
+### A new account starts with its own time zone
+
+Account setup sends the machine's time zone when it creates an account, so a new
+account in Europe or the Americas starts with that default region.
+
 ## 0.17.0 — Axiom 5.4.0
 
 ### Rules from run triage: diagnose before repairing, hand off by what is true

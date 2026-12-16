@@ -1,7 +1,6 @@
 ---
 name: axiom
 description: This skill should be used when the user asks to "build an axiom", "create an axiom", "make an automation that scrapes/clicks/fills/downloads/etc.", "set up a bot", "scrape this site", or otherwise wants browser automation built with Axiom — whether as a saved no-code axiom in their account or as a Node script using the @axiom_ai/api library. The skill also handles "I don't have an Axiom account" / "set me up" / "get me an API key" by walking the user through signup, login, and key minting. Also handles "set up the Axiom desktop app" / "install the Axiom MCP server" / "connect Claude to Axiom" by walking through the desktop-app download and MCP registration that upgrade this skill with live mcp__axiom__* tools. Emits one of two artifacts based on the user's intent and validates it before declaring done.
-version: 0.14.3
 license: ISC
 ---
 
@@ -126,7 +125,7 @@ Check your **in-session tool list** for tools named `mcp__axiom__*` (e.g. `mcp__
 |---|---|---|
 | Browser session | None — the `@axiom_ai/api` step API ("cloud browser" in `axiom-api-surface.md` and the step-function docs) is a cloud pod, standalone mode only | `mcp__axiom__open_browser` → `step` (`goto`, `scrapeProbe`) → `get_page_html` — a real browser on the user's machine, never the cloud |
 | Validate a no-code axiom | AJV inside `BuildNoCodeWorkflow` | Author IR, validate with `mcp__axiom__compile_ir` |
-| Save to the account | `saveCommand` (`scripts/save-automation.js`, raw HTTP) | `mcp__axiom__save_automation` (takes the IR; upserts by name) |
+| Save to the account | `saveCommand` (`scripts/save-automation.js`, raw HTTP) | `mcp__axiom__save_automation` (takes the IR; a later save updates the automation by the id the first save returned) |
 | Run / verify | Not done — the user runs it | `mcp__axiom__run_automation` runs it **on the user's machine** through the desktop app and blocks until it finishes; `trigger_bot` is the cloud run (paid) — only after the Step 5 confirmation |
 | Tool manuals | — | **The server's own, as `axiom://knowledge/<name>` resources; its instructions name them and the order to read them in. A server that lists none (a desktop app before 5.4): `references/legacy-tools/`** (Step 2) |
 
@@ -184,14 +183,23 @@ Don't emit both. One artifact per request.
 ### Troubleshooting intents
 
 If the user's prompt sounds like a complaint about an _existing_ automation rather than a build
-request, the skill is the wrong tool. Consult [`references/workflows/_catalog.json`](./references/workflows/_catalog.json) — the
-`troubleshooting`-category entries describe the symptoms each in-app flow handles. If the user's
-prompt matches one of those descriptions, tell them:
+request, what you do depends on the mode (Step 0.5).
 
-> *"This sounds like a troubleshooting issue on a running automation. The skill builds new axioms
-> — it doesn't fix live runs. Open the failing automation in the Axiom dashboard and use the chat
-> there (it has access to the run logs and can apply fixes in-place). The flow that handles this
-> is `<workflow-key>`."*
+**MCP mode: repair it.** The server's instructions carry the repair loop under "Debugging an
+existing automation", and its manuals carry the call shapes (Step 2). Follow them as written:
+they say how to read the failed run, find the step at fault on the live page, patch that step
+and confirm with a run. Step 5's confirmation still stands before a run, and before a change to
+an automation the user did not ask you to change.
+
+**Standalone mode: hand it to the app.** Nothing here can read a run or the stored automation,
+so don't try. Consult [`references/workflows/_catalog.json`](./references/workflows/_catalog.json):
+the `troubleshooting`-category entries describe the symptoms each in-app flow handles. If the
+user's prompt matches one of those descriptions, tell them:
+
+> *"This sounds like a troubleshooting issue on a running automation. Without the Axiom desktop
+> app's MCP server I can build new axioms, but I can't read or fix a live run. Open the failing
+> automation in the Axiom dashboard and use the chat there (it has access to the run logs and
+> can apply fixes in-place). The flow that handles this is `<workflow-key>`."*
 
 Don't try to re-implement the troubleshooting flow. Those in-app flows depend on multi-turn
 session state (pending operations, hook bus, return stack) that has no analog in a single-turn
@@ -456,7 +464,7 @@ Exit 0 = valid. Exit 1 = error codes printed (`UNKNOWN_METHOD`, `MISSING_LIFECYC
 
 Saving to the user's account (the `saveCommand` or `mcp__axiom__save_automation`), attaching a schedule, and triggering a run all either **write to their account** or **consume runtime allowance** — `mcp__axiom__run_automation` runs on the user's machine through the desktop app, `trigger_bot` runs in the cloud; both count against the account's runtime. Always state plainly what is about to happen and get an explicit yes before doing it — e.g. *"This will save '<name>' to your Axiom account"* or *"This will trigger a run and use your cloud runtime quota."* Never save or trigger a run without a clear go-ahead, and confirm a second time for anything irreversible (placing an order, submitting a form, sending a message). When in doubt, ask.
 
-**MCP mode:** after the user's yes, call `mcp__axiom__save_automation` with the IR instead of the `saveCommand` — it compiles and upserts by name (iterating never creates duplicates). Resolve any `warnings` it returns before declaring done. To verify with a run, `mcp__axiom__run_automation` blocks until the run finishes and returns the outcome inline, but it **requires the desktop app to be open** — if it answers that the app isn't running, relay that message verbatim and stop; do not reroute the run to the cloud. The same discipline applies to auth failures: a 401 from any `mcp__axiom__*` tool means the registered key is stale — go to Step 0.5's `verify` + re-registration; never fall back to `trigger_bot`, the bundled REST scripts, or invented endpoints.
+**MCP mode:** after the user's yes, call `mcp__axiom__save_automation` with the IR instead of the `saveCommand` — it compiles and saves it. Keep the id that save returns: a later save updates that automation only by its id, and a save by name alone creates another one beside it (the server's instructions give the rule). Resolve any `warnings` it returns before declaring done. To verify with a run, `mcp__axiom__run_automation` blocks until the run finishes and returns the outcome inline, but it **requires the desktop app to be open** — if it answers that the app isn't running, relay that message verbatim and stop; do not reroute the run to the cloud. The same discipline applies to auth failures: a 401 from any `mcp__axiom__*` tool means the registered key is stale — go to Step 0.5's `verify` + re-registration; never fall back to `trigger_bot`, the bundled REST scripts, or invented endpoints.
 
 ### No-code: offer to save it to their account first
 
@@ -491,7 +499,7 @@ The save script needs `AXIOM_API_KEY` in env (Step 0 already ensures that) and `
 
 ## User-reported runtime errors
 
-If the user pastes or describes one of these *after* their axiom ran (vs failures you encountered while *generating* it), follow the recovery in the right column. Anything not on this list — point them at the dashboard's run reports.
+If the user pastes or describes one of these *after* their axiom ran (vs failures you encountered while *generating* it), follow the recovery in the right column. Anything not on this list: in MCP mode, repair it as Step 1's troubleshooting section says; in standalone mode, point them at the dashboard's run reports.
 
 | Symptom | What it means | What to tell the user |
 |---|---|---|
@@ -500,7 +508,7 @@ If the user pastes or describes one of these *after* their axiom ran (vs failure
 ## What this skill won't do
 
 - **In standalone mode it doesn't run the axiom.** That's the user's job — either via the dashboard (no-code) or `node script.js` (coded). In **MCP mode** it *can* run and verify via `mcp__axiom__run_automation` — but only after the explicit Step 5 confirmation (paid runtime; the desktop app must be open).
-- **It doesn't troubleshoot live runs** *beyond* the table in "User-reported runtime errors" above. For anything else, point the user at the dashboard's run reports.
+- **In standalone mode it doesn't troubleshoot live runs** *beyond* the table in "User-reported runtime errors" above. For anything else, point the user at the dashboard's run reports. In **MCP mode** it repairs a failing automation by the server's instructions (Step 1, troubleshooting intents).
 
 ## Sandbox runtime discipline (OpenHands / agent sandboxes)
 

@@ -6195,6 +6195,7 @@ var ALLOWLIST_PATH = resolve(__dirname, "..", "references", "axiom-api-method-al
 var BLOCKLIST_PATH = resolve(__dirname, "..", "references", "axiom-api-method-blocklist.json");
 var ALLOWLIST = loadMethodList(ALLOWLIST_PATH);
 var BLOCKLIST = loadMethodList(BLOCKLIST_PATH);
+var OPENS = /* @__PURE__ */ new Set(["browserOpen", "browserOpenDetailed"]);
 function loadMethodList(path) {
   const j = JSON.parse(readFileSync(path, "utf8"));
   const out = /* @__PURE__ */ new Set();
@@ -6300,22 +6301,22 @@ function validateCodedScript(source) {
       });
       return;
     }
-    if (method === "browserOpen") {
+    if (OPENS.has(method)) {
       const enclosingFn = ancestors.slice().reverse().find(
         (a) => a.type === "FunctionDeclaration" || a.type === "FunctionExpression" || a.type === "ArrowFunctionExpression"
       );
-      sessionsOpened.push({ instance: obj.name, fn: enclosingFn, openLoc: call.loc });
+      sessionsOpened.push({ instance: obj.name, method, fn: enclosingFn, openLoc: call.loc });
     }
   }
-  for (const { instance, fn, openLoc } of sessionsOpened) {
+  for (const { instance, method, fn, openLoc } of sessionsOpened) {
     if (!fn) {
-      errors.push({ code: "MISSING_LIFECYCLE", message: "browserOpen() at module top-level \u2014 wrap in a function with try/finally", loc: openLoc });
+      errors.push({ code: "MISSING_LIFECYCLE", message: `${method}() at module top-level \u2014 wrap in a function with try/finally`, loc: openLoc });
       continue;
     }
     if (!hasMatchingCloseInFinally(fn, instance)) {
       errors.push({
         code: "MISSING_LIFECYCLE",
-        message: `${instance}.browserOpen() not followed by ${instance}.browserClose() in a finally block`,
+        message: `${instance}.${method}() not followed by ${instance}.browserClose() in a finally block`,
         loc: openLoc
       });
     }
